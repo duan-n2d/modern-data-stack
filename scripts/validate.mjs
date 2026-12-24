@@ -193,9 +193,9 @@ export function validate(sources, { partial = false } = {}) {
     const have = new Set(slides.filter((s) => s.group === 'tech/' + id).flatMap((s) => [].concat(s.slide.mod || [])));
     const missing = MODULES.filter((m) => !have.has(m));
     coverage.push({ id, slides: slides.filter((s) => s.group === 'tech/' + id).length, missing });
-    if (id !== 'overview' && missing.length) errors.push(`tech/${id}: missing required module(s): ${missing.join(', ')}`);
+    if (!partial && id !== 'overview' && missing.length) errors.push(`tech/${id}: missing required module(s): ${missing.join(', ')}`);
   }
-  return { errors, warnings, stats: { slides: slides.length, files: docs.length, chars, coverage } };
+  return { errors, warnings, stats: { slides: slides.length, files: docs.length, chars, coverage, partial } };
 }
 
 export function printReport(r) {
@@ -203,6 +203,7 @@ export function printReport(r) {
   for (const e of r.errors) console.error('error: ' + e);
   if (r.errors.length) { console.error(`\n${r.errors.length} content error(s).`); return; }
   console.log(`Content OK: ${r.stats.slides} slides in ${r.stats.files} files, ${Math.round(r.stats.chars / 1000)}k characters of English text, both languages complete.`);
+  if (r.stats.partial) { console.log('Scoped validation: full-deck graph and technology module coverage are not checked.'); return; }
   const partial = r.stats.coverage.filter((c) => c.missing.length && c.id !== 'overview');
   if (partial.length) {
     console.log('Technology deep dives still missing template modules:');

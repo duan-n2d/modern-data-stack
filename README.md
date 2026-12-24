@@ -31,6 +31,8 @@ The build inlines the stylesheet and ordered JavaScript source files into the st
 ## Development workflow
 
 - Edit content under `src/`
+- Validate a single content file with `npm run validate -- src/content/tech/006-kafka-continued.yaml`. This checks the selected file, not full-deck graph references or required technology module coverage.
+- Run `npm test` for validator regression tests and `npm run validate` for the complete deck before rebuilding.
 - Rebuild after changes with `node scripts/build.mjs`
 - Do not modify only the generated HTML files as the source of truth
 
