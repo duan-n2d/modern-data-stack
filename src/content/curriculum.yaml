@@ -202,3 +202,160 @@ curriculum:
         en: 6. Advanced analytics and senior practice
         vi: 6. Analytics nâng cao và thực hành senior
       layers: [13, 15, 16, 14]
+  # Paths by skill level. Each step is a slide key; `why` says what to take from it.
+  tracks:
+    - id: foundation
+      name:
+        en: "1. Foundation: a batch pipeline you can trust"
+        vi: "1. Nền tảng: một pipeline batch đáng tin"
+      color: "#16A34A"
+      goal:
+        en: You know basic SQL and Python. At the end you can load, model and publish data that stays right when a job runs twice.
+        vi: Bạn biết SQL và Python cơ bản. Kết thúc lộ trình, bạn nạp, mô hình hóa và publish được dữ liệu vẫn đúng khi job chạy hai lần.
+      steps:
+        - slide: l21/the-data-engineering-lifecycle-and-its-undercurrents
+          why:
+            en: See the whole job before the tools.
+            vi: Nhìn toàn bộ công việc trước khi học công cụ.
+        - slide: l01/deep-dive-window-functions-ctes-and-recursion
+          why:
+            en: The SQL that later steps rely on.
+            vi: Phần SQL mà các bước sau dựa vào.
+        - slide: l12/star-schema-facts-in-the-middle-dimensions-around
+          why:
+            en: State the grain, then join without doubling rows.
+            vi: Nêu rõ grain rồi join mà không nhân dòng.
+        - slide: l02/deep-dive-incremental-idempotent-loading
+          why:
+            en: The most important habit in this path.
+            vi: Thói quen quan trọng nhất của lộ trình này.
+        - slide: practice/labs/lab-1-apply-a-change-log
+          why:
+            en: Make a copy that stays equal to its source.
+            vi: Tạo bản sao luôn khớp với nguồn.
+        - slide: l04/deep-dive-a-dbt-model-its-tests-and-a-source
+          why:
+            en: Models, tests and sources as code.
+            vi: Model, test và source dưới dạng code.
+        - slide: l05/deep-dive-a-production-minded-airflow-dag
+          why:
+            en: Schedules, retries and data intervals.
+            vi: Lịch chạy, retry và data interval.
+        - slide: practice/labs/lab-3-publish-a-day-safely
+          why:
+            en: Publish only complete and correct days.
+            vi: Chỉ publish những ngày đầy đủ và đúng.
+        - slide: practice/checks/check-ingestion-and-cdc
+          why:
+            en: Test yourself on loading.
+            vi: Tự kiểm tra phần nạp dữ liệu.
+        - slide: practice/checks/check-orchestration-dbt-and-quality
+          why:
+            en: Test yourself on jobs and tests.
+            vi: Tự kiểm tra phần job và test.
+    - id: practitioner
+      name:
+        en: "2. Practitioner: streams and lakehouse in production"
+        vi: "2. Thực hành: stream và lakehouse ở production"
+      color: "#2563EB"
+      goal:
+        en: You run batch pipelines at work. At the end you can choose, operate and recover a streaming or lakehouse pipeline, and explain its cost.
+        vi: Bạn đang vận hành pipeline batch. Kết thúc lộ trình, bạn chọn, vận hành và khôi phục được pipeline streaming hoặc lakehouse, và giải thích được chi phí của nó.
+      steps:
+        - slide: practice/decision-matrices/worked-decision-batch-or-streaming-for-order-analytics
+          why:
+            en: Decide whether you need a stream at all.
+            vi: Quyết định xem có thật sự cần stream không.
+        - slide: tech/kafka/kafka-module-partitioning-1-of-4-fundamentals-mechanism
+          why:
+            en: Keys decide order, scale and hot spots.
+            vi: Key quyết định thứ tự, khả năng mở rộng và điểm nóng.
+        - slide: tech/flink/flink-internals-time-state-and-checkpoints
+          why:
+            en: Event time, watermarks and state.
+            vi: Event time, watermark và state.
+        - slide: practice/labs/lab-2-late-and-idle-streams
+          why:
+            en: Find the events that nobody counted.
+            vi: Tìm những sự kiện không ai đếm.
+        - slide: practice/scenario-a-cdc/scenario-a-postgresql-debezium-kafka-flink-iceberg-trino
+          why:
+            en: The full CDC path, end to end.
+            vi: Toàn bộ đường CDC từ đầu đến cuối.
+        - slide: tech/iceberg/iceberg-internals-snapshots-maintenance-and-concurrency
+          why:
+            en: What a commit really is.
+            vi: Một commit thực chất là gì.
+        - slide: practice/labs/lab-4-recover-an-iceberg-table
+          why:
+            en: Recover without losing later data.
+            vi: Khôi phục mà không mất dữ liệu đến sau.
+        - slide: l22/filter-and-predicate-pushdown-layers-of-skipping
+          why:
+            en: How engines avoid reading.
+            vi: Engine tránh phải đọc dữ liệu thế nào.
+        - slide: practice/labs/lab-5-read-a-tenth-of-the-bytes
+          why:
+            en: Turn that knowledge into a smaller bill.
+            vi: Biến kiến thức đó thành hóa đơn nhỏ hơn.
+        - slide: practice/checks/check-stream-processing
+          why:
+            en: Test yourself on streams.
+            vi: Tự kiểm tra phần stream.
+        - slide: practice/checks/check-lakehouse
+          why:
+            en: Test yourself on tables.
+            vi: Tự kiểm tra phần bảng lakehouse.
+    - id: senior
+      name:
+        en: "3. Senior: own reliability, trust and cost"
+        vi: "3. Senior: chịu trách nhiệm về độ tin cậy, niềm tin và chi phí"
+      color: "#9333EA"
+      goal:
+        en: You already build pipelines. At the end you can lead an incident, defend a design and show what the platform costs and why.
+        vi: Bạn đã xây được pipeline. Kết thúc lộ trình, bạn dẫn dắt được việc xử lý sự cố, bảo vệ được thiết kế và chỉ ra nền tảng tốn bao nhiêu, vì sao.
+      steps:
+        - slide: l18/failure-scenarios-and-recovery-drills
+          why:
+            en: Plan for failure before it happens.
+            vi: Lên kế hoạch cho sự cố trước khi nó xảy ra.
+        - slide: practice/incidents/the-incident-format-eight-steps
+          why:
+            en: One format for every incident.
+            vi: Một định dạng cho mọi sự cố.
+        - slide: practice/labs/lab-6-the-revenue-report-is-too-high
+          why:
+            en: Two causes, two false leads, one repair.
+            vi: Hai nguyên nhân, hai manh mối sai, một lần sửa.
+        - slide: l09/deep-dive-contracts-rbac-masking-and-row-level-security
+          why:
+            en: Agreements and access rules as code.
+            vi: Thỏa thuận và quy tắc truy cập dưới dạng code.
+        - slide: l17/threat-modeling-a-pipeline-with-stride
+          why:
+            en: Find the weak points of a pipeline.
+            vi: Tìm điểm yếu của một pipeline.
+        - slide: l19/where-the-money-goes-cost-drivers-and-levers
+          why:
+            en: Know what drives the bill.
+            vi: Biết điều gì quyết định hóa đơn.
+        - slide: practice/decision-matrices/decision-matrix-five-common-design-choices
+          why:
+            en: Compare options on the same terms.
+            vi: So sánh các phương án theo cùng tiêu chí.
+        - slide: l14/deep-dive-an-architecture-decision-record-template
+          why:
+            en: Write the decision down.
+            vi: Ghi lại quyết định.
+        - slide: closing/reference-architecture-c-enterprise-lakehouse
+          why:
+            en: Review a complete design.
+            vi: Review một thiết kế hoàn chỉnh.
+        - slide: practice/checks/check-reliability-and-incidents
+          why:
+            en: Test yourself on incidents.
+            vi: Tự kiểm tra phần sự cố.
+        - slide: practice/checks/check-governance-performance-and-cost
+          why:
+            en: Test yourself on trust and cost.
+            vi: Tự kiểm tra phần governance và chi phí.

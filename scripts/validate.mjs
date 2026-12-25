@@ -2,8 +2,7 @@
 //   node scripts/validate.mjs                      check everything
 //   node scripts/validate.mjs src/content/x.yaml   check one file (plus the curriculum)
 import vm from 'node:vm';
-import { pathToFileURL } from 'node:url';
-import { loadSources, loadDeck, allSlides, render, textOf } from './lib.mjs';
+import { isMain, loadSources, loadDeck, allSlides, render, textOf } from './lib.mjs';
 
 /* The ten modules every technology deep dive is measured against. */
 export const MODULES = ['overview', 'fundamentals', 'architecture', 'internals', 'config', 'implementation', 'operations', 'troubleshooting', 'performance', 'lab'];
@@ -23,6 +22,7 @@ const KINDS = {
   lifecycle: { req: ['steps'] },
   components: { req: ['comps', 'flow', 'ops'] },
   incident: { req: ['sym', 'impact', 'causes', 'evidence', 'diag', 'fix', 'prev', 'post'] },
+  quiz: { req: ['questions'] },
   coverage: { req: [] }
 };
 const PART_KEYS = ['table', 'code', 'cards', 'svg', 'split', 'links', 'list', 'text', 'note'];
@@ -32,24 +32,31 @@ const ID = /^[a-z0-9][a-z0-9-]*$/;
 const isBi = (v) => v && typeof v === 'object' && !Array.isArray(v) && ('en' in v || 'vi' in v);
 
 /* English prose that should have had a Vietnamese translation: three or more plain lowercase words including
-   a function word. Lists of terms ("acks, retries, idempotence") are language-neutral and pass. */
+   a function word. Lists of terms ("acks, retries, idempotence") and compounds ("point-in-time") are language-neutral. */
 const FUNCTION_WORDS = new Set('the a an and or of to in on for with is are be by from that this it as at not when how what why your you can per into than then each every one no'.split(' '));
 export function looksLikeProse(s) {
-  const words = String(s).replace(/`[^`]*`/g, ' ').split(/[^A-Za-z']+/).filter(Boolean);
+  const words = String(s).replace(/`[^`]*`|\S+[-/]\S+/g, ' ').split(/[^A-Za-z']+/).filter(Boolean);
   return words.filter((w) => /^[a-z]{3,}$/.test(w)).length >= 3 && words.some((w) => FUNCTION_WORDS.has(w));
 }
 
 const MOJIBAKE = /\u00c3[\u0080-\u00bf\u00a0-\u00bf]|\u00c2[\u0080-\u00bf\u00a0-\u00bf]|\u00e1[\u0080-\u00bf\u00a0-\u00bf]|\u00c4[\u0080-\u00bf\u00a0-\u00bf]|\u00c6[\u0080-\u00bf\u00a0-\u00bf]|\ufffd/;
 
+// "??" inside or next to a word is what is left of an accented letter after a wrong encoding conversion.
+const LOST_LETTERS = /\p{L}\?\?|\?\?\p{L}/u;
+
+// Common Vietnamese words as they look without their accents.
+const LOST_ACCENTS = /\b(va|hoac|khong|duoc|nhung|truoc|nhieu|cua|thoi gian|du lieu|kiem tra)\b/i;
+
 function checkStrings(v, key, where, errors) {
   if (v == null || NEUTRAL.has(key)) return;
   if (typeof v === 'string') {
-    if (MOJIBAKE.test(v)) errors.push(`${where}: text appears mojibaked; repair the source encoding`);
+    if (MOJIBAKE.test(v) || LOST_LETTERS.test(v)) errors.push(`${where}: text appears mojibaked; repair the source encoding`);
     else if (looksLikeProse(v) && !/[à-ỹÀ-Ỹ]/.test(v)) errors.push(`${where}: "${v.slice(0, 70)}" has no Vietnamese text (write it as {en: ..., vi: ...})`);
   } else if (isBi(v)) {
     const extra = Object.keys(v).filter((k) => k !== 'en' && k !== 'vi');
     if (extra.length || typeof v.en !== 'string' || typeof v.vi !== 'string' || !v.en.trim() || !v.vi.trim()) errors.push(`${where}: bilingual text must be exactly {en, vi} with both filled in`);
-    else if (MOJIBAKE.test(v.vi)) errors.push(`${where}.vi: text appears mojibaked; repair the source encoding`);
+    else if (MOJIBAKE.test(v.vi) || LOST_LETTERS.test(v.vi)) errors.push(`${where}.vi: text appears mojibaked; repair the source encoding`);
+    else if (!/[à-ỹÀ-Ỹ]/.test(v.vi) && (looksLikeProse(v.vi) || LOST_ACCENTS.test(v.vi))) errors.push(`${where}.vi: "${v.vi.slice(0, 70)}" is not Vietnamese or has lost its accents`);
   } else if (Array.isArray(v)) v.forEach((x, i) => checkStrings(x, key, `${where}[${i}]`, errors));
   else if (typeof v === 'object') for (const k of Object.keys(v)) checkStrings(v[k], k, `${where}.${k}`, errors);
 }
@@ -86,7 +93,41 @@ function checkSlide(s, where, errors) {
   if (s.k === 'code' && Array.isArray(s.blocks)) s.blocks.forEach((b, i) => { if (typeof b.code !== 'string' || !b.lang) errors.push(`${where}.blocks[${i}]: needs lang and code`); });
   if (s.k === 'lifecycle' && Array.isArray(s.steps)) s.steps.forEach((x, i) => { if (!Array.isArray(x) || x.length !== 3) errors.push(`${where}.steps[${i}]: needs [title, text, where to observe]`); });
   if (s.refs !== undefined && !(Array.isArray(s.refs) && s.refs.every((r) => Array.isArray(r) && r.length === 2 && /^https?:\/\//.test(r[1])))) errors.push(`${where}: refs must be a list of [label, url]`);
+  if (s.checked !== undefined) {
+    const on = s.checked && s.checked.on;
+    if (!/^\d{4}-\d\d-\d\d$/.test(on) || Number.isNaN(Date.parse(on)) || Date.parse(on) > Date.now() + 864e5) errors.push(`${where}: checked.on must be a date like "2026-12-25" that is not in the future`);
+    if (!(s.refs || []).length) errors.push(`${where}: checked needs refs, the pages the slide was checked against`);
+  }
+  if (s.k === 'quiz' && !(Array.isArray(s.questions) && s.questions.length)) errors.push(`${where}: needs a list of questions`);
+  else if (s.k === 'quiz') s.questions.forEach((q, i) => {
+    const at = `${where}.questions[${i}]`;
+    if (!q || !ID.test(q.id || '')) { errors.push(`${at}: id must be lowercase letters, digits and dashes`); return; }
+    for (const k of ['q', 'why', 'slide']) if (!q[k]) errors.push(`${at}: needs "${k}"`);
+    if (!Array.isArray(q.options) || q.options.length < 2 || !q.options.every(Boolean)) errors.push(`${at}: needs at least two options, none of them empty`);
+    else if (!Number.isInteger(q.answer) || q.answer < 1 || q.answer > q.options.length) errors.push(`${at}: answer must be the number of an option, starting at 1`);
+  });
   checkStrings(s, null, where, errors);
+}
+
+/* Every link from one slide to another: [where, slide key]. */
+function deckLinks(slides, tracks) {
+  const out = [];
+  const visit = (v, where) => {
+    if (Array.isArray(v)) v.forEach((x) => visit(x, where));
+    else if (v && typeof v === 'object') for (const k of Object.keys(v)) {
+      if (k === 'links' || k === 'refs') for (const l of [].concat(v[k])) { // "#/key", [label, "#/key"] or [label, url]
+        const to = String(Array.isArray(l) ? l[1] : l);
+        if (!Array.isArray(l) || !/^https?:/.test(to)) out.push([where, to.startsWith('#/') ? to.slice(2) : `${to}" without "#/`]);
+      }
+      else visit(v[k], where);
+    }
+  };
+  for (const s of slides) {
+    visit(s.slide, s.key);
+    for (const q of s.slide.questions || []) out.push([s.key, q.slide]);
+  }
+  for (const t of tracks) for (const step of t.steps) out.push([`curriculum track ${t.id}`, step.slide]);
+  return out;
 }
 
 export function validate(sources, { partial = false } = {}) {
@@ -134,6 +175,10 @@ export function validate(sources, { partial = false } = {}) {
     if (times !== 1) errors.push(`content/curriculum.yaml: layer ${n} appears on ${times} learning paths (expected 1)`);
     if (!partial && !groups.has('l' + String(n).padStart(2, '0'))) errors.push(`layer ${n} has no content file`);
   }
+  for (const t of cur.data.curriculum.tracks || []) {
+    const steps = Array.isArray(t.steps) ? t.steps : [];
+    if (!t.id || !t.name || !t.color || !t.goal || !steps.length || !steps.every((s) => s.slide && s.why)) errors.push(`content/curriculum.yaml: track "${t.id}" needs id, name, color, goal and steps with slide and why`);
+  }
   if (errors.length) return { errors, warnings, stats: {} };
 
   /* 3. render every slide in both languages */
@@ -157,7 +202,15 @@ export function validate(sources, { partial = false } = {}) {
   }
   for (const [s, where] of untranslated) errors.push(`${where}: diagram or template text "${s.slice(0, 70)}" has no Vietnamese text (use L(en, vi) in the diagram function)`);
 
-  /* 4. knowledge graph */
+  /* 4. links between slides, and question ids (answers are stored by id) */
+  if (!partial) {
+    const known = new Set(slides.map((s) => s.key));
+    for (const [where, key] of deckLinks(slides, cur.data.curriculum.tracks || [])) if (!known.has(key)) errors.push(`${where}: links to slide "${key}", which does not exist`);
+    const asked = new Set();
+    for (const s of slides) for (const q of s.slide.questions || []) { if (asked.has(q.id)) errors.push(`${s.key}: question id ${q.id} is used twice`); asked.add(q.id); }
+  }
+
+  /* 5. knowledge graph */
   if (!partial) {
     const g = (n) => vm.runInContext(n, ctx);
     const nodes = g('GRAPH_NODES'), edges = g('GRAPH_EDGES'), concepts = g('CONCEPTS');
@@ -187,7 +240,7 @@ export function validate(sources, { partial = false } = {}) {
     for (const id of cids.keys()) visit(id, []);
   }
 
-  /* 5. technology module coverage */
+  /* 6. technology module coverage */
   const coverage = [];
   for (const [id, def] of techDefs) {
     const have = new Set(slides.filter((s) => s.group === 'tech/' + id).flatMap((s) => [].concat(s.slide.mod || [])));
@@ -211,7 +264,7 @@ export function printReport(r) {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   const only = process.argv.slice(2);
   const report = validate(await loadSources({ only }), { partial: only.length > 0 });
   printReport(report);

@@ -11,8 +11,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: "pages"
-  cancel-in-progress: false
+  # Deployments run one after another. Pull requests do not wait for them or for each other.
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -26,7 +27,7 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm ci
-      - name: Run validator regression tests
+      - name: Run validator, link checker and browser tests
         run: npm test
       - name: Validate content and graph
         run: npm run validate
@@ -40,9 +41,25 @@ jobs:
         with:
           path: ./dist
 
+  labs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: labs/requirements.txt
+      - name: Install lab dependencies
+        run: python -m pip install -r labs/requirements.txt
+      - name: Every starter fails, every solution passes
+        run: python labs/lab.py test
+
   deploy:
     if: github.event_name != 'pull_request'
-    needs: build
+    needs: [build, labs]
     runs-on: ubuntu-latest
     permissions:
       pages: write

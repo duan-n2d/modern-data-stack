@@ -3,7 +3,7 @@
 
 function titleSlide(){
   var viz = META.map(function(m, i){
-    return '<a href="#" data-sec="' + i + '" style="--c:' + m.color + '"><span>' + (i + 1) + '</span>' + esc(tx(m.name)) + '</a>';
+    return '<a href="#/l' + ('0' + (i + 1)).slice(-2) + '" style="--c:' + m.color + '"><span>' + (i + 1) + '</span>' + esc(tx(m.name)) + '</a>';
   }).join('');
   return {
     k:'html', title:'Title', lead:null,
@@ -22,7 +22,7 @@ function titleSlide(){
 function agendaSlide(){
   var paths = PATHS.map(function(path){
     var items = path.layers.map(function(i){
-      return '<li><a href="#" data-sec="' + i + '">' + (i + 1) + '. ' + esc(tx(META[i].name)) + '</a></li>';
+      return '<li><a href="#/l' + ('0' + (i + 1)).slice(-2) + '">' + (i + 1) + '. ' + esc(tx(META[i].name)) + '</a></li>';
     }).join('');
     return '<section class="path" style="--c:' + META[path.layers[0]].color + '"><h3>' + esc(tx(path.name)) + '</h3><ol>' + items + '</ol></section>';
   }).join('');
@@ -33,9 +33,27 @@ function agendaSlide(){
     n:X('Use the paths in order for a complete course, or jump to the layer that matches a current project. Tool internals and reference architectures are in the appendix; scenarios, incidents and competency material follow the core layers.',
         'Đi theo thứ tự các lộ trình để học trọn bộ, hoặc nhảy đến layer gắn với dự án hiện tại. Nội bộ công cụ và kiến trúc tham chiếu nằm ở phụ lục; kịch bản, sự cố và năng lực nằm sau các layer chính.'),
     html:'<div class="path-map">' + paths + '</div>' +
-      '<p class="note"><a href="#" data-sec="30">' + X('Appendix', 'Phụ lục') + '</a>: ' + X('after the layers, a deep dive into how 15 tools work inside (Kafka, Flink, Spark, Hadoop, Iceberg, Airflow, dbt, Snowflake, BigQuery, Databricks, AWS, Azure, Fabric, Kubernetes, Terraform): architecture, components and workflow.',
+      '<p class="note"><a href="#/tech">' + X('Appendix', 'Phụ lục') + '</a>: ' + X('after the layers, a deep dive into how 15 tools work inside (Kafka, Flink, Spark, Hadoop, Iceberg, Airflow, dbt, Snowflake, BigQuery, Databricks, AWS, Azure, Fabric, Kubernetes, Terraform): architecture, components and workflow.',
         'sau các lớp, phần đào sâu cách 15 công cụ hoạt động bên trong (Kafka, Flink, Spark, Hadoop, Iceberg, Airflow, dbt, Snowflake, BigQuery, Databricks, AWS, Azure, Fabric, Kubernetes, Terraform): kiến trúc, thành phần và quy trình.') + '</p>' +
+      '<p class="note"><a href="#/intro/levels">' + X('Prefer a shorter route? See the learning paths by level.', 'Muốn đi nhanh hơn? Xem lộ trình theo trình độ.') + '</a></p>' +
       '<p class="note">' + X('Tags used throughout:', 'Nhãn dùng xuyên suốt:') + ' <span class="badge must">' + esc(tx('Must-know')) + '</span> <span class="badge nice">' + esc(tx('Nice-to-have')) + '</span> <span class="badge senior" style="--accent:#2563EB">' + esc(tx('Senior-level')) + '</span></p>'
+  };
+}
+
+/* Paths by skill level. Steps come from curriculum.yaml; app.js marks the visited ones. */
+function levelsSlide(){
+  return {
+    k:'html', t:L('Learning paths by level','Lộ trình theo trình độ'),
+    lead:L('Pick the level that matches your work today. Each path mixes reading, a runnable lab and a knowledge check, in the order you need them.',
+           'Chọn trình độ khớp với công việc hiện tại của bạn. Mỗi lộ trình xen kẽ phần đọc, lab chạy được và kiểm tra kiến thức theo đúng thứ tự cần học.'),
+    n:X('Use the paths when you have a goal, and the six topic paths on the previous slide when you want full coverage. Visited steps are marked in this browser only.',
+        'Dùng các lộ trình này khi bạn có mục tiêu cụ thể, và sáu lộ trình theo chủ đề ở slide trước khi muốn học đầy đủ. Các bước đã xem chỉ được đánh dấu trong trình duyệt này.'),
+    html:'<div class="path-map">' + TRACKS.map(function(track){
+      return '<section class="path" style="--c:' + track.color + '"><h3>' + esc(tx(track.name)) + '</h3><p class="note">' + inl(track.goal) + '</p><ol>' +
+        track.steps.map(function(step){
+          return '<li><a href="#/' + step.slide + '" data-step="' + step.slide + '">' + esc(tx(slideByKey(step.slide).t)) + '</a><br>' + inl(step.why) + '</li>';
+        }).join('') + '</ol></section>';
+    }).join('') + '</div>'
   };
 }
 

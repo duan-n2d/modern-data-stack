@@ -1,18 +1,26 @@
 "use strict";
 (function(){
   var CLOSE_COLOR = '#64748B', INTRO_COLOR = '#2563EB', CLOSE_SEC = 99;
-  var SLIDES = [], els = [], rendered = [], firstIdx = {}, keyIdx = {}, N = 0, cur = 0, searchReady = false;
+  var SLIDES = [], els = [], rendered = [], firstIdx = {}, keyIdx = Object.create(null), N = 0, cur = 0, searchReady = false;
   var stage = document.getElementById('stage'), bar = document.getElementById('bar'), count = document.getElementById('count');
   var secname = document.getElementById('secname'), toc = document.getElementById('toc'), ov = document.getElementById('ov'), body = document.body;
   var graphPanel = document.getElementById('graph'), graphSvg = document.getElementById('graph-svg'), graphInspector = document.getElementById('graph-inspector');
-  var selectedGraphId = null, graphReturnFocus = null;
+  var selectedGraphId = null, returnFocus = null;
 
   var searchIdx = [], rawText = [];
-  function loadSet(key){ try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch(err){ return []; } }
+  function loadSet(key){ try { var v = JSON.parse(localStorage.getItem(key)); return Array.isArray(v) ? v : []; } catch(err){ return []; } }
   function saveSet(key, arr){ try { localStorage.setItem(key, JSON.stringify(arr)); } catch(err){} }
-  // Progress and bookmarks are stored by slide key (for example "l03/table-formats"), so they survive content being added or reordered.
-  var SEEN_KEY = 'deck-seen-v2', BM_KEY = 'deck-bm-v2';
-  var seen = loadSet(SEEN_KEY), bookmarks = loadSet(BM_KEY);
+  // Progress and bookmarks are stored by slide key (for example "l03/comparison-matrix-choosing-a-platform"), so they survive content being added or reordered.
+  // Quiz answers are [question id, option number] pairs.
+  var SEEN_KEY = 'deck-seen-v2', BM_KEY = 'deck-bm-v2', QUIZ_KEY = 'deck-quiz-v1';
+  var seen, bookmarks, answers;
+  function loadSaved(){
+    seen = loadSet(SEEN_KEY); bookmarks = loadSet(BM_KEY); answers = {};
+    loadSet(QUIZ_KEY).forEach(function(a){ if(a) answers[a[0]] = Number(a[1]); });
+  }
+  loadSaved();
+  // Old links such as #s42 count slides. Slides added after those links were retired are left out, so the numbers still match.
+  var NOT_IN_NUMERIC_LINKS = /^(intro\/levels|practice\/(labs|checks)\/.*)$/;
   function pad2(n){ return (n < 10 ? '0' : '') + n; }
   function plain(s){ return String(tx(s) || '').replace(/`/g, ''); }
   function secStart(i){ return firstIdx[i] !== undefined ? firstIdx[i] : 0; }
@@ -21,9 +29,9 @@
   }
 
   function build(){
-    CODES.length = 0; SLIDES = []; firstIdx = {}; keyIdx = {}; rendered = []; searchReady = false;
+    CODES.length = 0; SLIDES = []; firstIdx = {}; keyIdx = Object.create(null); rendered = []; searchReady = false;
     var introName = tx('Introduction');
-    [['title', titleSlide], ['agenda', agendaSlide], ['big-picture', bigPictureSlide]].forEach(function(p){
+    [['title', titleSlide], ['agenda', agendaSlide], ['levels', levelsSlide], ['big-picture', bigPictureSlide]].forEach(function(p){
       var s = p[1]();
       SLIDES.push({ key: 'intro/' + p[0], sec: -1, color: INTRO_COLOR, group: introName, title: s.t ? plain(s.t) : X('Title', 'Tiêu đề'), kind: s.k, render: function(){
         return (s.k === 'html' && s.title === 'Title')
@@ -52,7 +60,7 @@
     stage.innerHTML = ''; els = [];
     SLIDES.forEach(function(s, i){
       var el = document.createElement('section');
-      el.className = 'slide'; el.setAttribute('data-i', i); el.setAttribute('data-key', s.key);
+      el.className = 'slide'; el.tabIndex = -1; el.setAttribute('data-i', i); el.setAttribute('data-key', s.key);
       el.style.setProperty('--accent', s.color);
       el.setAttribute('aria-label', (i + 1) + ' / ' + N + ': ' + s.title);
       stage.appendChild(el); els.push(el);
@@ -65,27 +73,45 @@
   function ensure(i){
     if(i < 0 || i >= N || rendered[i]) return;
     els[i].innerHTML = SLIDES[i].render(); translateSvg(els[i]); rendered[i] = true;
+    els[i].querySelectorAll('form[data-q]').forEach(function(form){
+      var option = form.querySelector('input[value="' + answers[form.getAttribute('data-q')] + '"]');
+      if(option){ option.checked = true; showAnswer(form, option); }
+    });
+  }
+  function showAnswer(form, option){
+    var right = option.value === form.getAttribute('data-answer'), box = form.querySelector('.q-result');
+    box.className = 'q-result ' + (right ? 'right' : 'wrong');
+    box.innerHTML = '<p><b>' + (right ? X('Correct.', 'Đúng.') : X('Not quite.', 'Chưa đúng.')) + '</b></p>' + form.querySelector('template').innerHTML;
   }
   function ensureAll(){ for(var i = 0; i < N; i++) ensure(i); }
-  function indexFromHash(){
-    var h = location.hash, m = /^#s(\d+)$/.exec(h);
-    if(m) return parseInt(m[1], 10) - 1;               // legacy numeric links
-    if(h.indexOf('#/') === 0){ var k; try { k = decodeURIComponent(h.slice(2)); } catch(err){ k = h.slice(2); } if(keyIdx[k] !== undefined) return keyIdx[k]; }
+  function indexFromHash(h){
+    var m = /^#s(\d+)$/.exec(h);
+    if(m){
+      var numbered = [];
+      SLIDES.forEach(function(s, i){ if(!NOT_IN_NUMERIC_LINKS.test(s.key)) numbered.push(i); });
+      return numbered[Math.max(0, Math.min(numbered.length, m[1]) - 1)];
+    }
+    if(h.indexOf('#/') !== 0) return null;
+    var k; try { k = decodeURIComponent(h.slice(2)); } catch(err){ k = h.slice(2); }
+    if(keyIdx[k] !== undefined) return keyIdx[k];
+    // A section such as #/l03 or #/tech/kafka opens on its first slide.
+    for(var i = 0; i < N; i++) if(SLIDES[i].key.indexOf(k + '/') === 0) return i;
     return null;
   }
 
   function kindLabel(k){
-    return tx({ cards:'Overview / cards', table:'Table', code:'Code', svg:'Diagram', check:'Checklist', pit:'Pitfalls', html:'Components / table', list:'List' }[k] || '');
+    return tx({ cards:'Overview / cards', table:'Table', quiz:'Knowledge check', lab:'Lab', code:'Code', svg:'Diagram', check:'Checklist', pit:'Pitfalls', html:'Overview / cards', list:'List', stack:'Overview / cards', components:'Components / table', model:'Diagram', lifecycle:'Lifecycle', incident:'Incident' }[k] || '');
   }
   function buildToc(){
     var h = '<div class="prog" id="prog"></div>';
-    if(bookmarks.length){
+    var marks = bookmarks.filter(function(k){ return keyIdx[k] !== undefined; });
+    if(marks.length){
       h += '<h3>' + esc(tx('Bookmarks')) + '</h3>';
-      bookmarks.forEach(function(k){ var i = keyIdx[k]; if(i !== undefined) h += '<a class="bmk" href="#/' + k + '" data-go="' + i + '" style="--accent:' + SLIDES[i].color + '"><span>' + esc(SLIDES[i].title) + '</span><span class="num">' + (i + 1) + '</span></a>'; });
+      marks.forEach(function(k){ var i = keyIdx[k]; h += '<a class="bmk" href="#/' + k + '" data-go="' + i + '" style="--accent:' + SLIDES[i].color + '"><span>' + esc(SLIDES[i].title) + '</span><span class="num">' + (i + 1) + '</span></a>'; });
     }
     h += '<h3>' + esc(tx('Introduction')) + '</h3>';
-    [X('Title', 'Tiêu đề'), X('Agenda', 'Chương trình'), X('Big picture', 'Bức tranh tổng thể')].forEach(function(n, i){
-      h += '<a href="#/' + ['intro/title','intro/agenda','intro/big-picture'][i] + '" data-go="' + i + '" style="--accent:' + INTRO_COLOR + '"><span>' + esc(n) + '</span><span class="num">' + (i + 1) + '</span></a>';
+    [X('Title', 'Tiêu đề'), X('Agenda', 'Chương trình'), X('Paths by level', 'Lộ trình theo trình độ'), X('Big picture', 'Bức tranh tổng thể')].forEach(function(n, i){
+      h += '<a href="#/' + SLIDES[i].key + '" data-go="' + i + '" style="--accent:' + INTRO_COLOR + '"><span>' + esc(n) + '</span><span class="num">' + (i + 1) + '</span></a>';
     });
     h += '<h3>' + esc(X('Learning paths', 'Lộ trình học')) + '</h3>';
     PATHS.forEach(function(path){
@@ -100,7 +126,7 @@
       var idx = secStart(30 + gi);
       h += '<a href="#/' + SLIDES[idx].key + '" data-go="' + idx + '" data-s="' + (30 + gi) + '" style="--accent:' + g.color + '"><span>' + esc(tx(g.name)) + '</span><span class="num">' + (idx + 1) + '</span></a>';
     });
-    h += '<h3>' + esc(tx('Engineering practice: scenarios, incidents, competency, governance')) + '</h3>';
+    h += '<h3>' + esc(tx('Practice: labs, knowledge checks, scenarios and incidents')) + '</h3>';
     PRACTICE.forEach(function(g, gi){
       var idx = secStart(50 + gi);
       h += '<a href="#/' + SLIDES[idx].key + '" data-go="' + idx + '" data-s="' + (50 + gi) + '" style="--accent:' + g.color + '"><span>' + esc(tx(g.name)) + '</span><span class="num">' + (idx + 1) + '</span></a>';
@@ -123,7 +149,10 @@
 
   function copyCode(btn){
     var text = CODES[parseInt(btn.getAttribute('data-i'), 10)] || '';
-    var done = function(){ var o = btn.textContent; btn.textContent = X('Copied', 'Đã chép'); setTimeout(function(){ btn.textContent = o; }, 1400); };
+    var done = function(){
+      btn.textContent = document.getElementById('status').textContent = X('Copied', 'Đã chép');
+      setTimeout(function(){ btn.textContent = tx('Copy'); }, 1400);
+    };
     var fallback = function(){
       var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
       document.body.appendChild(ta); ta.select();
@@ -134,41 +163,67 @@
   }
 
   stage.addEventListener('click', function(e){
-    var a = e.target.closest('[data-sec]');
-    if(a){ e.preventDefault(); go(secStart(parseInt(a.getAttribute('data-sec'), 10))); return; }
     var c = e.target.closest('.copy'); if(c) copyCode(c);
   });
+  stage.addEventListener('submit', function(e){
+    var form = e.target.closest('form[data-q]'); if(!form) return;
+    e.preventDefault();
+    var option = form.querySelector('input:checked');
+    if(!option){ form.querySelector('.q-result').textContent = X('Choose an answer first.', 'Hãy chọn một đáp án trước.'); return; }
+    answers[form.getAttribute('data-q')] = option.value;
+    saveSet(QUIZ_KEY, Object.keys(answers).map(function(k){ return [k, answers[k]]; }));
+    showAnswer(form, option);
+  });
+  // Choosing another option hides the old result until it is checked again.
+  stage.addEventListener('change', function(e){
+    var box = e.target.form && e.target.form.querySelector('.q-result');
+    if(box){ box.className = 'q-result'; box.innerHTML = ''; }
+  });
   toc.addEventListener('click', function(e){
-    var a = e.target.closest('a[data-go]'); if(!a) return;
-    e.preventDefault(); go(parseInt(a.getAttribute('data-go'), 10));
-    if(window.innerWidth < 1200) setToc(false);
+    var a = e.target.closest('a[data-go]'); if(!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault(); jump(parseInt(a.getAttribute('data-go'), 10));
   });
   ov.addEventListener('click', function(e){
     var b = e.target.closest('button[data-go]'); if(!b) return;
-    go(parseInt(b.getAttribute('data-go'), 10)); setOv(false);
+    jump(parseInt(b.getAttribute('data-go'), 10));
   });
 
   function go(i, noHash){
     i = Math.max(0, Math.min(N - 1, i));
+    var moveFocus = document.activeElement === body || stage.contains(document.activeElement);
     if(els[cur]) els[cur].classList.remove('active');
     cur = i;
     ensure(cur);
-    var el = els[cur]; el.classList.add('active'); el.scrollTop = 0;
+    var el = els[cur]; el.classList.add('active'); el.scrollTop = el.scrollLeft = 0;
+    if(moveFocus) el.focus({ preventScroll:true }); // so that arrow keys scroll this slide
     var s = SLIDES[cur];
     bar.style.width = (N > 1 ? (cur / (N - 1)) * 100 : 100) + '%';
     document.documentElement.style.setProperty('--accent', s.color);
     count.textContent = (cur + 1) + ' / ' + N;
     secname.textContent = s.group;
     document.title = s.title + ' | Modern Data Engineering';
-    var links = toc.querySelectorAll('a');
-    for(var k = 0; k < links.length; k++){ links[k].classList.toggle('cur', parseInt(links[k].getAttribute('data-go'), 10) === cur); }
-    var cc = toc.querySelector('a.cur'); if(cc && body.classList.contains('toc-open')) cc.scrollIntoView({ block:'nearest' });
+    markToc();
     var obs = ov.querySelectorAll('button'); for(var q = 0; q < obs.length; q++){ obs[q].classList.toggle('cur', q === cur); }
     if(seen.indexOf(s.key) < 0){ seen.push(s.key); saveSet(SEEN_KEY, seen); }
+    el.querySelectorAll('a[data-step]').forEach(function(a){ a.classList.toggle('seen', seen.indexOf(a.getAttribute('data-step')) >= 0); });
     updateProgress(); updateBm();
     document.getElementById('status').textContent = (cur + 1) + ' / ' + N + ': ' + s.title;
     if(!noHash){ try { history.replaceState(null, '', '#/' + s.key); } catch(err){} }
     setTimeout(function(){ ensure(cur + 1); ensure(cur - 1); }, 0);
+  }
+  // Moves to a slide picked from a panel. Unlike the next and previous buttons, it can be undone with the browser's Back button.
+  function jump(i){
+    closePanels();
+    if(i !== cur){ try { history.pushState(null, '', location.href); } catch(err){} }
+    go(i); els[cur].focus({ preventScroll:true });
+  }
+  function markToc(){
+    toc.querySelectorAll('a:not(.bmk)').forEach(function(a){
+      var sec = a.getAttribute('data-s'), on = sec ? Number(sec) === SLIDES[cur].sec : Number(a.getAttribute('data-go')) === cur;
+      a.classList.toggle('cur', on);
+      if(on){ a.setAttribute('aria-current', 'true'); if(body.classList.contains('toc-open')) a.scrollIntoView({ block:'nearest' }); }
+      else a.removeAttribute('aria-current');
+    });
   }
   function updateProgress(){
     var tot = {}, got = {}, seenSet = {}, done = 0;
@@ -190,15 +245,20 @@
     var key = SLIDES[cur].key, i = bookmarks.indexOf(key);
     if(i >= 0) bookmarks.splice(i, 1); else bookmarks.push(key);
     saveSet(BM_KEY, bookmarks);
-    buildToc(); updateProgress(); updateBm();
-    var cc = toc.querySelectorAll('a'); for(var k = 0; k < cc.length; k++){ cc[k].classList.toggle('cur', parseInt(cc[k].getAttribute('data-go'), 10) === cur && !cc[k].classList.contains('bmk')); }
+    refreshToc();
+  }
+  function refreshToc(){
+    var focused = toc.contains(document.activeElement) && document.activeElement.getAttribute('href');
+    buildToc(); updateProgress(); updateBm(); markToc();
+    if(focused) (toc.querySelector('a[href="' + focused + '"]') || toc.querySelector('a')).focus();
   }
   function buildSearch(){
     if(searchReady) return;
     rawText = SLIDES.map(function(s){
       var codeCount = CODES.length, html = s.render();
       CODES.length = codeCount;
-      return html.replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ');
+      // Button labels are not content, and quiz explanations would give the answers away.
+      return html.replace(/<(button|template)[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ');
     });
     searchIdx = rawText.map(function(t){ return t.toLowerCase(); });
     searchReady = true;
@@ -248,7 +308,7 @@
     graphEntities().forEach(function(node){
       var match = !query || tx(node.label).toLowerCase().indexOf(query) >= 0;
       var el = graphSvg.querySelector('[data-graph-node="' + node.id + '"]');
-      if(el) el.classList.toggle('filtered', !match);
+      if(el){ el.classList.toggle('filtered', !match); el.setAttribute('tabindex', match ? 0 : -1); }
     });
   }
   function graphNeighbors(node){
@@ -266,7 +326,7 @@
         '<span>' + esc(tx(item.outgoing ? 'Outgoing' : 'Incoming')) + ': ' + esc(tx(item.relation)) + '</span>' +
         (item.outgoing ? esc(tx(item.node.label)) : esc(tx(node.label))) + '</button>';
     }).join('');
-    graphInspector.innerHTML = '<h3>' + esc(tx(node.label)) + '</h3><p>' + esc(tx(node.description)) + '</p>' +
+    graphInspector.innerHTML = '<h3 tabindex="-1">' + esc(tx(node.label)) + '</h3><p>' + esc(tx(node.description)) + '</p>' +
       '<button class="graph-open" data-graph-go="' + (node.slide && keyIdx[node.slide] !== undefined ? keyIdx[node.slide] : secStart(node.sec)) + '">' + esc(tx(node.slide ? 'Open topic' : 'Open layer')) + ' ' + (node.slide ? '' : (node.sec + 1)) + '</button>' +
       '<h4>' + esc(tx('Connected concepts')) + '</h4>' + (rows || '<p class="graph-empty">' + esc(tx('No concepts match this search.')) + '</p>');
   }
@@ -291,35 +351,55 @@
     });
     renderGraphInspector(node);
   }
+  // Search, overview and graph cover the slides, and so does the contents panel on a narrow screen. One is open at a time:
+  // it takes the focus, the slides behind it cannot be reached, and closing it gives the focus back.
+  var PANELS = { 'search-on':'btn-search', 'ov-on':'btn-ov', 'graph-on':'btn-graph', 'toc-open':'btn-toc' };
+  function covers(cls){ return cls !== 'toc-open' || window.innerWidth < 1200; }
+  function closePanels(except){ Object.keys(PANELS).forEach(function(c){ if(c !== except && covers(c)) setPanel(c, false); }); }
+  function updateInert(){
+    var open = Object.keys(PANELS).filter(function(c){ return covers(c) && body.classList.contains(c); })[0];
+    stage.inert = !!open; toc.inert = !!open && open !== 'toc-open';
+    // The graph also covers the header and the footer.
+    document.querySelector('.topbar').inert = document.querySelector('.bottombar').inert = open === 'graph-on';
+  }
+  window.addEventListener('resize', updateInert); // turning a tablet can make room for the contents panel
+  function setPanel(cls, on, target){
+    if(on) closePanels(cls);
+    if(on === body.classList.contains(cls)) return;
+    body.classList.toggle(cls, on);
+    document.getElementById(PANELS[cls]).setAttribute('aria-pressed', on ? 'true' : 'false');
+    updateInert();
+    if(!covers(cls)){ if(!on && toc.contains(document.activeElement)) els[cur].focus({ preventScroll:true }); return; }
+    if(on) returnFocus = document.activeElement;
+    // The old place is gone when the panel was opened on a wide screen or the page was rebuilt.
+    var el = on ? target() : returnFocus && returnFocus.isConnected ? returnFocus : els[cur];
+    el.focus({ preventScroll:!on }); // the reader may have scrolled on since
+  }
   function setGraph(on){
-    body.classList.toggle('graph-on', on);
+    setPanel('graph-on', on, function(){ return document.getElementById('graph-q'); });
     graphPanel.setAttribute('aria-hidden', on ? 'false' : 'true');
-    document.getElementById('btn-graph').setAttribute('aria-pressed', on ? 'true' : 'false');
-    if(on){
-      setSearch(false); setOv(false); setToc(false);
-      graphReturnFocus = document.activeElement;
-      document.getElementById('graph-q').focus();
-    } else if(graphReturnFocus && graphReturnFocus.focus){
-      graphReturnFocus.focus(); graphReturnFocus = null;
-    }
   }
   function setSearch(on){
-    body.classList.toggle('search-on', on);
-    if(on){ buildSearch(); var q = document.getElementById('q'); q.placeholder = tx('Search slides and code'); q.focus(); q.select(); }
+    if(on){ buildSearch(); runSearch(); } // the list must match the box and the language
+    setPanel('search-on', on, function(){ return document.getElementById('q'); });
+    if(on) document.getElementById('q').select();
   }
   function runSearch(){
-    var q = document.getElementById('q').value.trim().toLowerCase(), box = document.getElementById('results');
-    if(!q){ box.innerHTML = ''; return; }
-    var toks = q.split(/\s+/), out = [];
-    for(var i = 0; i < searchIdx.length && out.length < 40; i++){
-      var ok = true; for(var t = 0; t < toks.length; t++){ if(searchIdx[i].indexOf(toks[t]) < 0){ ok = false; break; } }
-      if(ok) out.push(i);
-    }
-    if(!out.length){ box.innerHTML = '<p class="note">' + esc(tx('No results')) + '</p>'; return; }
+    var q = document.getElementById('q').value.trim().toLowerCase(), box = document.getElementById('results'), found = document.getElementById('found');
+    box.innerHTML = found.textContent = '';
+    if(!q) return;
+    var toks = q.split(/\s+/), inTitle = [], inText = [];
+    function hasAll(text){ return toks.every(function(t){ return text.indexOf(t) >= 0; }); }
+    SLIDES.forEach(function(s, i){
+      if(hasAll((s.title + ' ' + s.group).toLowerCase())) inTitle.push(i); else if(hasAll(searchIdx[i])) inText.push(i);
+    });
+    var out = inTitle.concat(inText), total = out.length;
+    out = out.slice(0, 40);
+    found.textContent = !total ? tx('No results') : total > 40 ? X(total + ' slides found, first 40 shown', 'Tìm thấy ' + total + ' slide, hiển thị 40 slide đầu') : X(total + (total > 1 ? ' slides' : ' slide') + ' found', 'Tìm thấy ' + total + ' slide');
     var re = new RegExp('(' + toks.map(function(x){ return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')', 'gi');
     box.innerHTML = out.map(function(i){
       var pos = searchIdx[i].indexOf(toks[0]), start = Math.max(0, pos - 50);
-      var snip = esc(rawText[i].substr(start, 150)).replace(re, '<mark>$1</mark>');
+      var snip = rawText[i].substr(start, 150).split(re).map(function(t, j){ return j % 2 ? '<mark>' + esc(t) + '</mark>' : esc(t); }).join('');
       return '<button data-go="' + i + '" style="--c:' + SLIDES[i].color + '"><b>' + (i + 1) + '. ' + esc(SLIDES[i].title) + '</b><small>' + esc(SLIDES[i].group) + '</small><small>…' + snip + '…</small></button>';
     }).join('');
   }
@@ -340,11 +420,12 @@
     var noNotes = els.filter(function(e){ return !e.querySelector('.notes'); }).length;
     return { slides: N, withoutNotes: noNotes, avgTranslatedShare: Math.round(shareSum / en.length * 100) + '%', slidesWithNoTranslation: untranslated.length, withOfficialLinks: els.filter(function(e){ return e.querySelector('.refs'); }).length };
   }
-  function setToc(on){ body.classList.toggle('toc-open', on); document.getElementById('btn-toc').setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  function setToc(on){ setPanel('toc-open', on, function(){ return toc.querySelector('a.cur') || toc.querySelector('a'); }); if(on) markToc(); }
+  // The wide contents panel can be open but hidden behind another panel. Then the button brings it back into view.
+  function toggleToc(){ var hidden = toc.inert; closePanels('toc-open'); setToc(hidden || !body.classList.contains('toc-open')); }
   function setOv(on){
-    body.classList.toggle('ov-on', on);
-    document.getElementById('btn-ov').setAttribute('aria-pressed', on ? 'true' : 'false');
-    if(on){ var c = ov.querySelector('button.cur'); if(c) c.scrollIntoView({ block:'center' }); }
+    setPanel('ov-on', on, function(){ return ov.querySelector('button.cur'); });
+    if(on) ov.querySelector('button.cur').scrollIntoView({ block:'center' });
   }
   function setNotes(on){ body.classList.toggle('show-notes', on); document.getElementById('btn-notes').setAttribute('aria-pressed', on ? 'true' : 'false'); }
   function setTheme(t){
@@ -362,11 +443,15 @@
     for(var i = 0; i < a.length; i++) a[i].textContent = tx(a[i].getAttribute('data-i18n'));
     var b = document.querySelectorAll('[data-i18n-title]');
     for(var j = 0; j < b.length; j++){ var t = tx(b[j].getAttribute('data-i18n-title')); b[j].title = t; b[j].setAttribute('aria-label', t); }
+    var d = document.querySelectorAll('[data-i18n-label]');
+    for(var n = 0; n < d.length; n++) d[n].setAttribute('aria-label', tx(d[n].getAttribute('data-i18n-label')));
     var c = document.querySelectorAll('[data-i18n-placeholder]');
     for(var k = 0; k < c.length; k++) c[k].placeholder = tx(c[k].getAttribute('data-i18n-placeholder'));
     document.getElementById('lang-label').textContent = LANG === 'vi' ? 'VI' : 'EN';
+    var lang = document.getElementById('btn-lang'); lang.setAttribute('aria-label', lang.textContent.trim() + ', ' + lang.title);
   }
   function setLang(l){
+    closePanels(); // their content is rebuilt, so the focus could not stay in them
     LANG = l; document.documentElement.lang = (l === 'vi') ? 'vi' : 'en';
     try { localStorage.setItem('deck-lang', l); } catch(err){}
     var key = SLIDES[cur] && SLIDES[cur].key;
@@ -375,7 +460,7 @@
 
   document.getElementById('prev').addEventListener('click', function(){ go(cur - 1); });
   document.getElementById('next').addEventListener('click', function(){ go(cur + 1); });
-  document.getElementById('btn-toc').addEventListener('click', function(){ setToc(!body.classList.contains('toc-open')); });
+  document.getElementById('btn-toc').addEventListener('click', toggleToc);
   document.getElementById('scrim').addEventListener('click', function(){ setToc(false); });
   document.getElementById('btn-ov').addEventListener('click', function(){ setOv(!body.classList.contains('ov-on')); });
   document.getElementById('btn-graph').addEventListener('click', function(){ setGraph(!body.classList.contains('graph-on')); });
@@ -385,48 +470,50 @@
   graphSvg.addEventListener('keydown', function(e){ if((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-graph-node]')){ e.preventDefault(); selectGraphNode(e.target.getAttribute('data-graph-node')); } });
   graphInspector.addEventListener('click', function(e){
     var node = e.target.closest('[data-graph-select]');
-    if(node){ selectGraphNode(node.getAttribute('data-graph-select')); return; }
+    if(node){ selectGraphNode(node.getAttribute('data-graph-select')); graphInspector.querySelector('h3').focus(); return; }
     var target = e.target.closest('[data-graph-go]');
-    if(target){ setGraph(false); go(parseInt(target.getAttribute('data-graph-go'), 10)); }
-  });
-  graphPanel.addEventListener('keydown', function(e){
-    if(e.key !== 'Tab') return;
-    var items = graphPanel.querySelectorAll('input,button,[data-graph-node]');
-    var focusable = Array.prototype.filter.call(items, function(el){ return !el.disabled && el.getAttribute('aria-hidden') !== 'true'; });
-    if(!focusable.length) return;
-    var first = focusable[0], last = focusable[focusable.length - 1];
-    if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
-    else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+    if(target) jump(parseInt(target.getAttribute('data-graph-go'), 10));
   });
   document.getElementById('btn-notes').addEventListener('click', function(){ setNotes(!body.classList.contains('show-notes')); });
   document.getElementById('btn-theme').addEventListener('click', function(){ setTheme(isDark() ? 'light' : 'dark'); });
   document.getElementById('btn-search').addEventListener('click', function(){ setSearch(!body.classList.contains('search-on')); });
   document.getElementById('btn-bm').addEventListener('click', toggleBm);
   document.getElementById('q').addEventListener('input', runSearch);
-  document.getElementById('results').addEventListener('click', function(e){ var b = e.target.closest('button[data-go]'); if(!b) return; go(parseInt(b.getAttribute('data-go'), 10)); setSearch(false); });
+  document.getElementById('results').addEventListener('click', function(e){ var b = e.target.closest('button[data-go]'); if(b) jump(parseInt(b.getAttribute('data-go'), 10)); });
   document.getElementById('btn-lang').addEventListener('click', function(){ setLang(LANG === 'vi' ? 'en' : 'vi'); });
   document.getElementById('btn-print').addEventListener('click', function(){ body.classList.add('printing'); ensureAll(); window.print(); });
   window.addEventListener('beforeprint', function(){ body.classList.add('printing'); ensureAll(); });
   window.addEventListener('afterprint', function(){ body.classList.remove('printing'); });
 
+  function canScroll(el, side, size, dir){
+    if(!el) return false;
+    var at = el['scroll' + side], rest = el['scroll' + size] - el['client' + size] - at;
+    return (dir > 0 ? rest : at) > (side === 'Top' ? 40 : 1); // the last 40px of a slide are padding
+  }
   document.addEventListener('keydown', function(e){
     if(e.ctrlKey || e.metaKey || e.altKey) return;
     var tag = (e.target && e.target.tagName) || '', k0 = e.key;
-    if(k0 === 'Escape' && body.classList.contains('graph-on')){ setGraph(false); return; }
+    if(body.classList.contains('graph-on')){ if(k0 === 'Escape') setGraph(false); return; }
     if(k0 === 'Escape' && body.classList.contains('search-on')){ setSearch(false); return; }
-    if(tag === 'INPUT' || tag === 'TEXTAREA') return;
-    if(k0 === '/' && tag !== 'INPUT'){ e.preventDefault(); setSearch(true); return; }
+    // An answer in a knowledge check needs only the space bar and the arrows. A text box needs every key.
+    if(tag === 'INPUT' && (e.target.type !== 'radio' || /^( |Arrow)/.test(k0))) return;
+    if(k0 === '/'){ e.preventDefault(); setSearch(true); return; }
     var onBtn = e.target && e.target.closest && e.target.closest('button,a');
     var k = e.key;
     if((k === ' ' || k === 'Enter') && onBtn) return;
-    if(k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && !e.shiftKey)){ e.preventDefault(); if(body.classList.contains('ov-on')) return; go(cur + 1); }
-    else if(k === 'ArrowLeft' || k === 'PageUp' || (k === ' ' && e.shiftKey)){ e.preventDefault(); if(body.classList.contains('ov-on')) return; go(cur - 1); }
-    else if(k === 'Home'){ e.preventDefault(); go(0); }
-    else if(k === 'End'){ e.preventDefault(); go(N - 1); }
+    var page = k === 'PageDown' || (k === ' ' && !e.shiftKey) ? 1 : k === 'PageUp' || k === ' ' ? -1 : 0;
+    var step = k === 'ArrowRight' ? 1 : k === 'ArrowLeft' ? -1 : 0;
+    if(page || step || k === 'Home' || k === 'End'){
+      // Behind an open panel the slides stay where they are. Wide code scrolls to its end before the arrows change the slide.
+      if(stage.inert || (step && canScroll(e.target.closest('pre,.tw,.fig'), 'Left', 'Width', step))) return;
+      e.preventDefault();
+      if(page && canScroll(els[cur], 'Top', 'Height', page)) els[cur].scrollTop += page * els[cur].clientHeight * .85;
+      else go(k === 'Home' ? 0 : k === 'End' ? N - 1 : cur + (page || step));
+    }
     else if(k === 'o' || k === 'O'){ setOv(!body.classList.contains('ov-on')); }
     else if(k === 'n' || k === 'N'){ setNotes(!body.classList.contains('show-notes')); }
-    else if(k === 'g' || k === 'G'){ setGraph(!body.classList.contains('graph-on')); }
-    else if(k === 'm' || k === 'M'){ setToc(!body.classList.contains('toc-open')); }
+    else if(k === 'g' || k === 'G'){ e.preventDefault(); setGraph(true); } // without preventDefault the letter lands in the filter
+    else if(k === 'm' || k === 'M'){ toggleToc(); }
     else if(k === 't' || k === 'T'){ setTheme(isDark() ? 'light' : 'dark'); }
     else if(k === 'b' || k === 'B'){ toggleBm(); }
     else if(k === 'l' || k === 'L'){ setLang(LANG === 'vi' ? 'en' : 'vi'); }
@@ -444,7 +531,9 @@
       go(cur + (dx < 0 ? 1 : -1));
     }
   }, { passive:true });
-  window.addEventListener('hashchange', function(){ var i = indexFromHash(); if(i !== null && i !== cur) go(i, true); });
+  window.addEventListener('hashchange', function(){ closePanels(); go(indexFromHash(location.hash) || 0); });
+  // Another tab saved progress or a bookmark: use it here too, so that the next save does not undo it.
+  window.addEventListener('storage', function(){ loadSaved(); refreshToc(); });
 
   // init
   var savedLang = null;
@@ -454,7 +543,6 @@
   document.documentElement.lang = LANG;
   applyStatic(); build();
   if(window.innerWidth >= 1200) setToc(true);
-  var i0 = indexFromHash();
-  go(i0 !== null ? i0 : 0, true);
-  window.__DECK = { get N(){ return N; }, get slides(){ return SLIDES; }, go: go, goKey: function(k){ if(keyIdx[k] !== undefined) go(keyIdx[k]); }, setLang: setLang, validate: validate };
+  go(indexFromHash(location.hash) || 0, !location.hash);
+  window.__DECK = { get N(){ return N; }, get slides(){ return SLIDES; }, go: go, goKey: function(k){ if(keyIdx[k] !== undefined) go(keyIdx[k]); }, setLang: setLang, validate: validate, find: function(hash){ var i = indexFromHash(hash); return i === null ? null : SLIDES[i].key; } };
 })();
