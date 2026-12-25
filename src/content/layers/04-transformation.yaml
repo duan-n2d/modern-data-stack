@@ -251,7 +251,13 @@ slides:
           from {{ ref('stg_shop__orders') }}
 
           {% if is_incremental() %}
-              where updated_at > (select max(t.updated_at) from {{ this }} as t)
+              -- The source can be three days late: look back that far,
+              -- or late rows are lost and no test fails.
+              where updated_at >= (
+                  select coalesce(
+                      max(t.updated_at) - interval '3 days', '1900-01-01'
+                  ) from {{ this }} as t
+              )
           {% endif %}
       - lang: yaml
         title: snapshots/customers_snapshot.yml and a contract
@@ -313,8 +319,8 @@ slides:
           en: "`dbt build --select state:modified+ --defer --state prod-artifacts` runs only what a PR affects."
           vi: "`dbt build --select state:modified+ --defer --state prod-artifacts` chỉ chạy những gì một PR ảnh hưởng."
     n:
-      en: "Incremental logic is where most subtle bugs live: the where-clause assumes updated_at is reliable. The snapshot YAML uses the newer YAML-based syntax; older projects define snapshots in SQL blocks. Contracts and Slim CI are what make dbt safe for many contributors."
-      vi: "Logic incremental là nơi chứa hầu hết các bug tinh vi: mệnh đề where giả định updated_at đáng tin cậy. YAML của snapshot dùng cú pháp mới dựa trên YAML; các dự án cũ định nghĩa snapshot trong khối SQL. Contract và Slim CI là thứ giúp dbt an toàn cho nhiều contributor."
+      en: "Incremental logic is where most subtle bugs live: the where-clause assumes that updated_at is reliable and that no row is more than three days late. Interval syntax differs between warehouses. In lab 7 you repair a model without the look-back. The snapshot YAML uses the newer YAML-based syntax; older projects define snapshots in SQL blocks. Contracts and Slim CI are what make dbt safe for many contributors."
+      vi: "Logic incremental là nơi chứa hầu hết các bug tinh vi: mệnh đề where giả định updated_at đáng tin cậy và không dòng nào trễ quá ba ngày. Cú pháp interval khác nhau giữa các warehouse. Trong lab 7, bạn sửa một model thiếu phần lookback này. YAML của snapshot dùng cú pháp mới dựa trên YAML; các dự án cũ định nghĩa snapshot trong khối SQL. Contract và Slim CI là thứ giúp dbt an toàn cho nhiều contributor."
     refs:
       - [dbt model contracts, https://docs.getdbt.com/reference/resource-configs/contract]
       - [SQLFluff rules, https://docs.sqlfluff.com/en/stable/reference/rules.html]

@@ -53,7 +53,13 @@ slides:
           select order_id, customer_id, updated_at, status, amount
           from {{ ref('stg_orders') }}
           {% if is_incremental() %}
-            where updated_at >= (select coalesce(max(updated_at), '1900-01-01') from {{ this }})
+            -- look back three days, because the source can be late
+            -- (BigQuery writes: interval 3 day)
+            where updated_at >= (
+              select coalesce(
+                max(updated_at) - interval '3 days', '1900-01-01'
+              ) from {{ this }}
+            )
           {% endif %}
       - lang: yaml
         title: orders.yml
@@ -64,7 +70,10 @@ slides:
                 - name: order_id
                   tests: [unique, not_null]
     points:
-      - {h: {en: Handle late updates, vi: Xử lý update đến muộn}, p: {en: "Use a lookback window or merge predicate when source updates can arrive after the previous maximum timestamp.", vi: "Dùng lookback window hoặc merge predicate khi source update có thể đến sau timestamp lớn nhất trước."}}
+      - {h: {en: Handle late updates, vi: Xử lý update đến muộn}, p: {en: "Without the look-back, an update that arrives after a newer one is never loaded, and `unique` and `not_null` still pass. Choose a window that covers the real delay, and compare with the source to find what comes even later.", vi: "Nếu không có lookback, một update đến sau update mới hơn sẽ không bao giờ được nạp, mà `unique` và `not_null` vẫn đạt. Hãy chọn cửa sổ đủ bao độ trễ thực tế, và đối soát với nguồn để tìm những dòng còn đến trễ hơn nữa."}}
+    after:
+      - links:
+          - "#/practice/labs/lab-7-green-tests-wrong-revenue"
     n: {en: "Test the first run, an empty increment, a late update and a full refresh; each exercises a different branch.", vi: "Test lần chạy đầu, increment rỗng, update đến muộn và full refresh; mỗi trường hợp exercise một nhánh khác."}
   - id: dbt-operations-artifacts-and-failures
     k: table
