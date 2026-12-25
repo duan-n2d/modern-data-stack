@@ -18,7 +18,7 @@ slides:
       vi: Ngày nay hầu hết nền tảng mới dùng object storage cộng Kubernetes hoặc các engine managed. HDFS và YARN vẫn phổ biến on-premises.
     n:
       en: "The architectural lesson is coupling: storage and compute in the same box. Cloud platforms separate them, which is what changed cost and elasticity."
-      vi: "Bài học kiến trúc là coupling: storage và compute nằm trong cùng một máy. Các nền tảng cloud tách chúng ra, và đã là điều đó thay đổi chi phí và tính co giãn."
+      vi: "Bài học kiến trúc là coupling: storage và compute nằm trong cùng một máy. Các nền tảng cloud tách chúng ra, và đó là điều đã thay đổi chi phí và tính co giãn."
   - id: components
     k: components
     mod: [fundamentals]
@@ -73,7 +73,7 @@ slides:
       - en: Many small files exhaust NameNode memory. Compact them.
         vi: Nhiều file nhỏ làm cạn bộ nhớ NameNode. Hãy compact chúng.
       - en: Data locality mattered when compute and disks shared nodes. Object storage removed that coupling.
-        vi: Data locality quan trọng khi compute và đĩa dùng chung node. Object storage đã gỡ bỏ sự gắn kết đã.
+        vi: Data locality quan trọng khi compute và đĩa dùng chung node. Object storage đã gỡ bỏ sự gắn kết đó.
       - en: "Migration path: keep Parquet or ORC and the Hive Metastore, decouple storage, replace YARN with Kubernetes or managed engines."
         vi: "Lộ trình migration: giữ Parquet hoặc ORC và Hive Metastore, tách storage, thay YARN bằng Kubernetes hoặc engine managed."
       - en: Know it for legacy estates and to understand why cloud lakehouses look the way they do.

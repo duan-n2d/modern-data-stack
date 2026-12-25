@@ -16,7 +16,7 @@ slides:
         tag: must
         p:
           en: Define a metric once, in code, with an owner. Every tool consumes that definition.
-          vi: Định nghĩa một metric một lần, bằng code, có người sở hữu. Mọi công cụ đều dùng định nghĩa đã.
+          vi: Định nghĩa một metric một lần, bằng code, có người sở hữu. Mọi công cụ đều dùng định nghĩa đó.
       - h:
           en: Entities, dimensions, measures
           vi: Entity, dimension, measure
@@ -421,7 +421,7 @@ slides:
           vi: Dashboard, notebook, ứng dụng và trợ lý AI đều nên gọi cùng các định nghĩa.
     n:
       en: "Most of the work is organizational: choosing owners, resolving conflicting definitions, deprecating duplicates. The tool just makes the decision enforceable."
-      vi: "Phần lớn công việc mang tính tổ chức: chọn owner, giải quyết các định nghĩa mâu thuẫn, deprecate bản trùng lặp. Công cụ chỉ giúp quyết định đã có thể được thực thi."
+      vi: "Phần lớn công việc mang tính tổ chức: chọn owner, giải quyết các định nghĩa mâu thuẫn, deprecate bản trùng lặp. Công cụ chỉ giúp quyết định đó có thể được thực thi."
   - id: common-pitfalls-and-anti-patterns
     k: pit
     t:
@@ -484,7 +484,7 @@ slides:
           vi: Prototype với công cụ và query thật của bạn.
     n:
       en: "The fan-out pitfall deserves attention: it is the most common way a correct-looking metric is wrong."
-      vi: "Cái bẫy fan-out đúng được chú ý: đã là cách phổ biến nhất khiến một metric trông đúng mà thực ra sai."
+      vi: "Cái bẫy fan-out đáng được chú ý: đó là cách phổ biến nhất khiến một metric trông đúng mà thực ra sai."
   - id: what-senior-looks-like-semantic-layer
     k: cards
     t:
@@ -529,7 +529,7 @@ slides:
             vi: Đo mức độ adoption và drift
     n:
       en: "The senior contribution is facilitation: getting finance, product and sales to agree, then encoding it. See section 14."
-      vi: "Đúng góp của senior là điều phối thảo luận: khiến tài chính, sản phẩm và bán hàng đồng thuận, rồi mã hóa nó. Xem mục 14."
+      vi: "Đóng góp của senior là điều phối thảo luận: khiến tài chính, sản phẩm và bán hàng đồng thuận, rồi mã hóa nó. Xem mục 14."
   - id: semantic-layer-lab-governed-metrics-for-bi-and-apis
     k: lab
     t:

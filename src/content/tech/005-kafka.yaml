@@ -477,7 +477,7 @@ slides:
         - en: Wrong key, partition count changed, or retries without idempotence
           vi: Sai key, số partition đổi, hoặc retry không idempotent
         - en: Compare offsets and timestamps for that key
-          vi: So sánh offset và timestamp của key đã
+          vi: So sánh offset và timestamp của key đó
         - en: Fix the key; enable idempotence; migrate to a new topic when resizing
           vi: Sửa key; bật idempotence; chuyển sang topic mới khi đổi cỡ
       - - en: Slow rebalances and many open files
@@ -555,7 +555,7 @@ slides:
       - - en: Replication and ISR
           vi: Replication và ISR
         - en: Followers fetch from the leader. The in-sync replica set is those keeping up. The high watermark is the highest offset replicated to all ISR; consumers read up to it.
-          vi: Follower fetch từ leader. Tập ISR gồm các replica theo kịp. High watermark là offset cao nhất đã replicate tới mọi ISR; consumer đọc đến mức đã.
+          vi: Follower fetch từ leader. Tập ISR gồm các replica theo kịp. High watermark là offset cao nhất đã replicate tới mọi ISR; consumer đọc đến mức đó.
         - en: A lagging follower leaves the ISR; if the leader fails, a new leader is elected from the ISR
           vi: Follower tụt lại rời ISR; nếu leader hỏng, leader mới được bầu từ ISR
         - "`replica.lag.time.max.ms`, `min.insync.replicas`, `unclean.leader.election.enable`"
@@ -592,7 +592,7 @@ slides:
         - en: A Raft quorum stores cluster metadata as a log and elects partition leaders.
           vi: Quorum Raft lưu metadata cluster dưới dạng log và bầu leader cho partition.
         - en: Losing a controller quorum freezes metadata changes, not data already being served
-          vi: Mất quorum controller làm đúng băng thay đổi metadata, không ảnh hưởng dữ liệu đang phục vụ
+          vi: Mất quorum controller làm đóng băng thay đổi metadata, không ảnh hưởng dữ liệu đang phục vụ
         - "`process.roles`, `controller.quorum.voters`"
     cap:
       en: Setting names and defaults vary by Kafka version. Confirm them in the documentation for your release.

@@ -66,7 +66,7 @@ slides:
       - en: What drives it
         vi: Điều gì quyết định
       - en: Levers
-        vi: Đãn bẩy
+        vi: Đòn bẩy
       - en: Warning sign
         vi: Dấu hiệu cảnh báo
     rows:
@@ -177,7 +177,7 @@ slides:
         tag: senior
         p:
           en: Verify the saving with the same query history, not with a guess.
-          vi: Xác minh khoản tiết kiệm bằng chính lịch sử query đã, không phải phỏng đoán.
+          vi: Xác minh khoản tiết kiệm bằng chính lịch sử query đó, không phải phỏng đoán.
     n:
       en: "View names and region qualifiers vary by account and platform. The pattern is the same everywhere: rank by bytes, time or slots, then drill into the plan."
       vi: "Tên view và vùng thay đổi theo tài khoản và nền tảng. Mô hình thì giống nhau: xếp hạng theo byte, thời gian hoặc slot, rồi đào vào plan."

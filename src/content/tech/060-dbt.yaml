@@ -215,7 +215,7 @@ slides:
       vi: "`target/run_results.json` và `target/compiled` trả lời hầu hết câu hỏi “đã chạy gì và thế nào”."
     n:
       en: "Teach learners to open the compiled SQL: a surprising number of dbt bugs are bugs in the rendered SQL, not in dbt."
-      vi: "Dạy người học mở SQL đã compile: số lượng bug dbt thật ra là bug trong SQL đã render, không phải trong dbt, nhiều đúng ngạc nhiên."
+      vi: "Dạy người học mở SQL đã compile: số lượng bug dbt thật ra là bug trong SQL đã render, không phải trong dbt, nhiều đáng ngạc nhiên."
   - id: dbt-lab-a-tested-incremental-contract-backed-project
     k: lab
     mod: [lab]
@@ -254,7 +254,7 @@ slides:
         vi: CI chỉ chạy phần đã đổi
     design:
       en: Design the project structure, ownership and contract policy for ten teams contributing to one dbt project.
-      vi: Thiết kế cấu trúc dự án, quyền sở hữu và chính sách contract cho mười đội cùng đúng góp vào một dự án dbt.
+      vi: Thiết kế cấu trúc dự án, quyền sở hữu và chính sách contract cho mười đội cùng đóng góp vào một dự án dbt.
     n:
       en: "Assess the reconciliation between incremental and full-refresh results: it reveals whether the logic is safe."
       vi: "Đánh giá việc đối soát giữa kết quả incremental và full-refresh: nó cho thấy logic có an toàn hay không."

@@ -20,7 +20,7 @@ slides:
       vi: Airflow 3 bổ sung API server và task SDK, nên worker không còn cần truy cập trực tiếp metadata database.
     n:
       en: "Trace one task: file to processor to database, scheduler queues it, executor hands it to a worker, state returns to the database. Everything is coordinated through that database, which is why it matters operationally."
-      vi: "Lần theo một task: file tới processor tới database, scheduler xếp hàng nó, executor giao cho worker, state quay về database. Mọi thứ được điều phối qua database đã, nên nó quan trọng về mặt vận hành."
+      vi: "Lần theo một task: file tới processor tới database, scheduler xếp hàng nó, executor giao cho worker, state quay về database. Mọi thứ được điều phối qua database đó, nên nó quan trọng về mặt vận hành."
   - id: components
     k: components
     mod: [fundamentals]

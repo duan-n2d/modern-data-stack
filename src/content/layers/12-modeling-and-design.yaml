@@ -146,7 +146,7 @@ slides:
       vi: Fact table chứa các phép đo dạng số và key. Dimension chứa các thuộc tính mà người dùng filter và group by.
     n:
       en: "Walk through the grain statement first: one row per order line. Every measure and every foreign key must be true at that grain. Dimensions use surrogate keys so that slowly changing attributes can be tracked without breaking history."
-      vi: "Đi qua câu phát biểu grain trước: một dòng cho mỗi order line. Mọi measure và mọi foreign key phải đúng ở grain đã. Dimension dùng surrogate key để theo dõi được các thuộc tính thay đổi chậm mà không làm hỏng lịch sử."
+      vi: "Đi qua câu phát biểu grain trước: một dòng cho mỗi order line. Mọi measure và mọi foreign key phải đúng ở grain đó. Dimension dùng surrogate key để theo dõi được các thuộc tính thay đổi chậm mà không làm hỏng lịch sử."
   - id: medallion-architecture-bronze-silver-and-gold
     k: svg
     t:
@@ -489,7 +489,7 @@ slides:
       - en: Write the point-in-time join from facts to the dimension.
         vi: Viết point-in-time join từ fact tới dimension.
       - en: Model the same domain as hubs, links and satellites.
-        vi: Mô hình hóa cùng miền đã thành hub, link và satellite.
+        vi: Mô hình hóa cùng miền đó thành hub, link và satellite.
       - en: Compare query complexity, load logic and audit ability.
         vi: So sánh độ phức tạp query, logic load và khả năng audit.
     expected:

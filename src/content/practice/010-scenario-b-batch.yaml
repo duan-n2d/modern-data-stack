@@ -111,7 +111,7 @@ slides:
         tag: senior
         p:
           en: Overwriting the partition for the logical date makes retries and backfills safe.
-          vi: Ghi đã partition của logical date làm retry và backfill an toàn.
+          vi: Ghi đè partition của logical date làm retry và backfill an toàn.
       - h:
           en: Data rollback
           vi: Rollback dữ liệu
@@ -196,7 +196,7 @@ slides:
       vi: "Mỗi mô phỏng gắn với một kiểm soát: cổng, idempotency, contract, rollback, ngân sách."
     n:
       en: "Link every row to the layer that owns the control: orchestration, quality, modeling, DevOps, FinOps."
-      vi: "Nối từng hàng với layer sở hữu kiểm soát đã: điều phối, chất lượng, mô hình hóa, DevOps, FinOps."
+      vi: "Nối từng hàng với layer sở hữu kiểm soát đó: điều phối, chất lượng, mô hình hóa, DevOps, FinOps."
   - id: scenario-b-lab-performance-test-and-design-review
     k: lab
     t:

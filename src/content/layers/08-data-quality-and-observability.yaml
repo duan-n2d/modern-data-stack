@@ -213,7 +213,7 @@ slides:
                   when required column missing: [order_id, customer_id, order_amount]
     n:
       en: "Three tools, one idea: put each check where it is cheapest and most precise. The singular test is the business reconciliation; Elementary covers volume, freshness and schema monitoring; Soda shows the same rules in a different, declarative syntax. Package versions and exact test names should be checked against current docs."
-      vi: "Ba công cụ, một ý tưởng: đặt mỗi check ở nơi rẻ nhất và chính xác nhất. Singular test là đối soát nghiệp vụ; Elementary lo monitoring volume, freshness và schema; Soda thể hiện cùng các quy tắc đã bằng một cú pháp declarative khác. Phiên bản package và tên test chính xác nên được kiểm tra lại với tài liệu hiện hành."
+      vi: "Ba công cụ, một ý tưởng: đặt mỗi check ở nơi rẻ nhất và chính xác nhất. Singular test là đối soát nghiệp vụ; Elementary lo monitoring volume, freshness và schema; Soda thể hiện cùng các quy tắc đó bằng một cú pháp declarative khác. Phiên bản package và tên test chính xác nên được kiểm tra lại với tài liệu hiện hành."
   - id: design-pattern-the-data-test-pyramid
     k: svg
     t:
@@ -316,7 +316,7 @@ slides:
           vi: False positive liên tục.
         fix:
           en: Tune seasonality and thresholds, or skip the table.
-          vi: Tinh chỉnh seasonality và ngưỡng, hoặc bỏ qua bảng đã.
+          vi: Tinh chỉnh seasonality và ngưỡng, hoặc bỏ qua bảng đó.
       - bad:
           en: Tests that fail but do not block.
           vi: Test fail nhưng không chặn.
@@ -427,7 +427,7 @@ slides:
         vi: Cảnh báo có chủ sở hữu và runbook
     design:
       en: Decide which tests block a deployment and which only warn, and defend the line.
-      vi: Quyết định test nào chặn deploy và test nào chỉ cảnh báo, rồi bảo vệ ranh giới đã.
+      vi: Quyết định test nào chặn deploy và test nào chỉ cảnh báo, rồi bảo vệ ranh giới đó.
     n:
       en: Reward learners who notice a defect no control caught and propose one.
       vi: Đánh giá cao người học nhận ra lỗi không kiểm soát nào bắt được và đề xuất kiểm soát mới.

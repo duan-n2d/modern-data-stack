@@ -170,7 +170,7 @@ slides:
       vi: "Security group là firewall theo từng tầng: cho compute truy cập dữ liệu, không bao giờ ngược lại, và không bao giờ cho dữ liệu ra internet."
     n:
       en: "Trace a request: a user hits the load balancer in the public subnet, jobs run in private compute, they read data in the private data tier, and talk to the warehouse or storage only through private endpoints. DNS must resolve those names to private addresses, a frequent source of outages."
-      vi: "Theo dấu một yêu cầu: người dùng vào load balancer ở subnet công khai, job chạy ở compute riêng, đọc dữ liệu ở tầng dữ liệu riêng và chỉ nói chuyện với warehouse hoặc storage qua private endpoint. DNS phải phân giải các tên đã ra địa chỉ riêng, nguồn gây sự cố thường gặp."
+      vi: "Theo dấu một yêu cầu: người dùng vào load balancer ở subnet công khai, job chạy ở compute riêng, đọc dữ liệu ở tầng dữ liệu riêng và chỉ nói chuyện với warehouse hoặc storage qua private endpoint. DNS phải phân giải các tên đó ra địa chỉ riêng, nguồn gây sự cố thường gặp."
   - id: least-privilege-access-in-code
     k: code
     t:
@@ -404,7 +404,7 @@ slides:
       - - en: Tampering
           vi: Làm sai lệch
         - en: Someone edits raw files or a model definition
-          vi: Ai đã sửa file raw hoặc định nghĩa model
+          vi: Ai đó sửa file raw hoặc định nghĩa model
         - en: Immutable raw, versioned code, review, checksums
           vi: Raw bất biến, code có version, review, checksum
       - - en: Repudiation
@@ -507,7 +507,7 @@ slides:
       vi: "Lab bảo mật: threat model một data pipeline"
     lead:
       en: Find the weaknesses, fix three, and prove the fixes with attacks that should fail.
-      vi: Tìm điểm yếu, sửa ba cái, và chứng minh bằng các cuộc tấn công đúng lẽ phải thất bại.
+      vi: Tìm điểm yếu, sửa ba cái, và chứng minh bằng các cuộc tấn công đáng lẽ phải thất bại.
     scenario:
       en: A pipeline reads customer data from a database, lands it in object storage and loads a warehouse.
       vi: Một pipeline đọc dữ liệu khách hàng từ database, hạ cánh vào object storage và nạp vào warehouse.

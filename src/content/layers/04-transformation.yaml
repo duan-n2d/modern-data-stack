@@ -284,7 +284,7 @@ slides:
         tag: senior
         p:
           en: An enforced contract fails the build if names or types change, so downstream users are not surprised.
-          vi: Contract được ép buộc sẽ làm build thất bại nếu tên hoặc kiểu thay đổi, nhờ đã người dùng downstream không bị bất ngờ.
+          vi: Contract được ép buộc sẽ làm build thất bại nếu tên hoặc kiểu thay đổi, nhờ đó người dùng downstream không bị bất ngờ.
       - h: Slim CI
         tag: senior
         p:

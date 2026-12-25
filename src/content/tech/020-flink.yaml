@@ -48,7 +48,7 @@ slides:
           vi: Snapshot kích hoạt thủ công cho nâng cấp, migration và rollback
       - - Watermark
         - en: Marker of event-time progress; decides when windows can close
-          vi: Dấu mốc tiến độ event-time; quyết định khi nào window có thể đúng
+          vi: Dấu mốc tiến độ event-time; quyết định khi nào window có thể đóng
       - - en: Connectors
           vi: Connector
         - en: Kafka, files, JDBC, CDC and lakehouse tables such as Iceberg, Paimon and Delta
@@ -86,7 +86,7 @@ slides:
         vi: Backpressure là tín hiệu sức khỏe chính. Tìm operator chậm.
     n:
       en: Walk the flow from submission to recovery. The two interview-grade ideas are event time with watermarks, and checkpoint barriers with replayable sources. Confirm current features, such as state options, in the Flink docs.
-      vi: Đi qua luồng từ submit đến phục hồi. Hai ý đúng hỏi phỏng vấn là event time với watermark, và checkpoint barrier với source có thể replay. Xác nhận các tính năng hiện hành, như tùy chọn state, trong tài liệu Flink.
+      vi: Đi qua luồng từ submit đến phục hồi. Hai ý đáng hỏi phỏng vấn là event time với watermark, và checkpoint barrier với source có thể replay. Xác nhận các tính năng hiện hành, như tùy chọn state, trong tài liệu Flink.
   - id: flink-internals-time-state-and-checkpoints
     k: stack
     mod: [internals]

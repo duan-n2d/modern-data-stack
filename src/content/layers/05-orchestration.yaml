@@ -395,7 +395,7 @@ slides:
           vi: Retry sau khi thành công một phần tạo ra bản trùng lặp.
         fix:
           en: Overwrite by partition or merge by key.
-          vi: Ghi đã theo partition hoặc merge theo key.
+          vi: Ghi đè theo partition hoặc merge theo key.
       - bad:
           en: "`depends_on_past` and wide fan-outs everywhere."
           vi: "`depends_on_past` và fan-out rộng ở khắp nơi."

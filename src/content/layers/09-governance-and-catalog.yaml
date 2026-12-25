@@ -7,7 +7,7 @@ slides:
       vi: "Quản trị và catalog: ai dùng được gì, và nó nghĩa là gì"
     lead:
       en: Governance is not paperwork. It is making data findable, understandable, safe and accountable, with as little friction as possible.
-      vi: Quản trị không phải giấy tờ. Đã là làm cho dữ liệu dễ tìm, dễ hiểu, an toàn và có người chịu trách nhiệm, với ít ma sát nhất.
+      vi: Quản trị không phải giấy tờ. Đó là làm cho dữ liệu dễ tìm, dễ hiểu, an toàn và có người chịu trách nhiệm, với ít ma sát nhất.
     cols: 3
     cards:
       - h:
@@ -526,7 +526,7 @@ slides:
         - en: How would you protect email addresses in a warehouse shared by 200 analysts?
           vi: Bạn sẽ bảo vệ địa chỉ email thế nào trong một warehouse được 200 analyst dùng chung?
         - en: What is a data contract and when is it worth the effort?
-          vi: Data contract là gì và khi nào đúng bỏ công sức?
+          vi: Data contract là gì và khi nào đáng bỏ công sức?
         - en: How do you handle a right-to-erasure request?
           vi: Bạn xử lý yêu cầu right-to-erasure thế nào?
         - en: "Catalog: build, open source or buy?"

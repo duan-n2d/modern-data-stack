@@ -7,7 +7,7 @@ slides:
       vi: "Nền tảng kỹ thuật: thứ mà mọi công cụ đứng trên"
     lead:
       en: "Kafka, Spark and Airflow all fail in the same few places: the network, the operating system, the release process and the database transaction. If you cannot diagnose those, you cannot diagnose the tools."
-      vi: "Kafka, Spark và Airflow đều hỏng ở cùng vài chỗ: mạng, hệ điều hành, quy trình phát hành và transaction của database. Nếu không chẩn đoán được những thứ đã thì không chẩn đoán được công cụ."
+      vi: "Kafka, Spark và Airflow đều hỏng ở cùng vài chỗ: mạng, hệ điều hành, quy trình phát hành và transaction của database. Nếu không chẩn đoán được những thứ đó thì không chẩn đoán được công cụ."
     cols: 3
     cards:
       - h:
@@ -111,7 +111,7 @@ slides:
           vi: Connection pooler, keepalive ngắn hơn idle timeout
     cap:
       en: "When something “hangs”, test layer by layer: name, route, port, TLS, then the application protocol."
-      vi: "Khi thứ gì đã “treo”, hãy kiểm tra từng tầng: tên, đường đi, cổng, TLS, rồi giao thức ứng dụng."
+      vi: "Khi thứ gì đó “treo”, hãy kiểm tra từng tầng: tên, đường đi, cổng, TLS, rồi giao thức ứng dụng."
     n:
       en: "Teach the layered method: DNS, then TCP, then TLS, then HTTP. It localizes most problems in minutes."
       vi: "Dạy phương pháp theo tầng: DNS, rồi TCP, rồi TLS, rồi HTTP. Nó khoanh vùng hầu hết vấn đề trong vài phút."
@@ -162,7 +162,7 @@ slides:
         - “Too many open files”
         - "`ulimit -n`, `lsof -p <pid> | wc -l`"
         - en: Raise limits; close handles; reduce connections
-          vi: Tăng giới hạn; đúng handle; giảm kết nối
+          vi: Tăng giới hạn; đóng handle; giảm kết nối
       - - en: Signals and shutdown
           vi: Signal và tắt máy
         - en: Jobs lose work when a container stops

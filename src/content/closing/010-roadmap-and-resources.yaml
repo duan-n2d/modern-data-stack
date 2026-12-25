@@ -207,7 +207,7 @@ slides:
               vi: Workload identity và external secrets tránh lưu khóa; network policy giới hạn lưu lượng; GitOps triển khai trạng thái đã khai báo.
     n:
       en: Kubernetes pays off when you run many services and need a shared platform. For a small team, managed services are usually cheaper to operate.
-      vi: Kubernetes đúng giá khi bạn chạy nhiều dịch vụ và cần nền tảng dùng chung. Với đội nhỏ, dịch vụ managed thường rẻ hơn để vận hành.
+      vi: Kubernetes đáng giá khi bạn chạy nhiều dịch vụ và cần nền tảng dùng chung. Với đội nhỏ, dịch vụ managed thường rẻ hơn để vận hành.
   - id: reference-architecture-e-ai-powered-data-platform
     k: stack
     t:
@@ -744,11 +744,11 @@ slides:
           - en: Build a small end-to-end stack locally with DuckDB, dbt and an orchestrator
             vi: Xây dựng một stack end-to-end nhỏ ở local với DuckDB, dbt và một orchestrator
           - en: Contribute to an open-source package or fix docs
-            vi: Đúng góp cho một package open-source hoặc sửa tài liệu
+            vi: Đóng góp cho một package open-source hoặc sửa tài liệu
           - en: Do a postmortem on a past incident
             vi: Làm postmortem cho một sự cố trong quá khứ
           - en: Mentor someone and write down what you learned
-            vi: Mentor ai đã và ghi lại những gì bạn học được
+            vi: Mentor ai đó và ghi lại những gì bạn học được
     n:
       en: Resources change; fundamentals do not. Check current editions and documentation versions. The best learning is deliberate practice on a real system with real stakes.
       vi: Tài nguyên thay đổi; nền tảng cơ bản thì không. Hãy kiểm tra các edition và phiên bản tài liệu hiện hành. Cách học tốt nhất là thực hành có chủ đích trên hệ thống thật với rủi ro thật.

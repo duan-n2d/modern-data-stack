@@ -203,4 +203,4 @@ slides:
       vi: "Đã đào sâu: Kafka (kèm bài Partitioning đầy đủ), Spark, Flink, Iceberg, Airflow, dbt, SQL và Python. Các công nghệ khác vẫn ở dạng hai slide ngắn hơn."
     n:
       en: Use this as the contract for new content. When a module is missing, the technology is not finished, whatever its slide count.
-      vi: Dùng làm hợp đồng cho nội dung mới. Khi thiếu một module, công nghệ đã chưa hoàn thành, bất kể số slide.
+      vi: Dùng làm hợp đồng cho nội dung mới. Khi thiếu một module, công nghệ đó chưa hoàn thành, bất kể số slide.

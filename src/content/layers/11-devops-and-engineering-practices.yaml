@@ -48,7 +48,7 @@ slides:
           vi: pre-commit hook và SQLFluff cho phản hồi nhanh trước khi push.
     n:
       en: This layer is where analytics engineering inherits decades of software practice. The senior contribution is picking the minimum process that gives safety without slowing people down.
-      vi: Layer này là nơi analytics engineering kế thừa hàng chục năm thực hành phần mềm. Đúng góp của senior là chọn quy trình tối thiểu vừa đảm bảo an toàn vừa không làm chậm mọi người.
+      vi: Layer này là nơi analytics engineering kế thừa hàng chục năm thực hành phần mềm. Đóng góp của senior là chọn quy trình tối thiểu vừa đảm bảo an toàn vừa không làm chậm mọi người.
   - id: tool-landscape-engineering-practices
     k: table
     t:
@@ -150,7 +150,7 @@ slides:
       vi: Ưu tiên managed service hơn là tự chạy Kubernetes, cho đến khi có nhu cầu cụ thể khác.
     n:
       en: Most of these are not data-specific, which is the point. Borrow mature software practice instead of inventing data-only versions.
-      vi: Hầu hết những thứ này không riêng cho dữ liệu, và đã chính là điểm mấu chốt. Hãy mượn thực hành phần mềm trưởng thành thay vì tự phát minh phiên bản chỉ dành cho dữ liệu.
+      vi: Hầu hết những thứ này không riêng cho dữ liệu, và đó chính là điểm mấu chốt. Hãy mượn thực hành phần mềm trưởng thành thay vì tự phát minh phiên bản chỉ dành cho dữ liệu.
   - id: deep-dive-a-ci-pipeline-for-a-dbt-project
     k: code
     t:

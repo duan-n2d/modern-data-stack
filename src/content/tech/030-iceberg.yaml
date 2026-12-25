@@ -20,7 +20,7 @@ slides:
       vi: Vì file là bất biến và việc hoán đổi con trỏ là atomic, reader luôn thấy một snapshot nhất quán.
     n:
       en: "Read bottom up: data files are plain Parquet, manifests index them, a snapshot is one consistent view, and the catalog says which snapshot is current. That is all “ACID on object storage” means here."
-      vi: "Đọc từ dưới lên: file dữ liệu là Parquet thuần, manifest đánh index chúng, snapshot là một góc nhìn nhất quán, và catalog cho biết snapshot nào là hiện tại. Đã là toàn bộ ý nghĩa của “ACID trên object storage” ở đây."
+      vi: "Đọc từ dưới lên: file dữ liệu là Parquet thuần, manifest đánh index chúng, snapshot là một góc nhìn nhất quán, và catalog cho biết snapshot nào là hiện tại. Đó là toàn bộ ý nghĩa của “ACID trên object storage” ở đây."
   - id: components
     k: components
     mod: [fundamentals]
@@ -330,7 +330,7 @@ slides:
       vi: Thiết kế lịch bảo trì và chính sách retention cho bảng streaming khối lượng lớn phải hỗ trợ time travel bảy ngày.
     n:
       en: "The restore step is the memorable one: it shows what snapshots really buy you."
-      vi: "Bước khôi phục là bước đúng nhớ nhất: nó cho thấy snapshot thực sự mang lại điều gì."
+      vi: "Bước khôi phục là bước đáng nhớ nhất: nó cho thấy snapshot thực sự mang lại điều gì."
   - id: iceberg-lifecycle-a-write-and-a-read
     k: lifecycle
     mod: [internals]

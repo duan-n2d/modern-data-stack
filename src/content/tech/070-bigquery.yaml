@@ -85,4 +85,4 @@ slides:
         vi: Hãy xác minh giá và edition hiện hành trong tài liệu chính thức.
     n:
       en: Trace one query. The main cost lever is how much data it reads, which is why partitioning, clustering and column selection matter.
-      vi: Theo dõi một query. Đãn bẩy chi phí chính là lượng dữ liệu nó đọc, đã là lý do partitioning, clustering và chọn cột quan trọng.
+      vi: Theo dõi một query. Đòn bẩy chi phí chính là lượng dữ liệu nó đọc, đó là lý do partitioning, clustering và chọn cột quan trọng.

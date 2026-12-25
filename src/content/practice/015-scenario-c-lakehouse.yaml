@@ -177,9 +177,9 @@ slides:
         - en: Dedupe step removes duplicates; counts reconcile
           vi: Bước dedupe loại bỏ trùng; số dòng đối soát khớp
       - - en: Bad overwrite
-          vi: Ghi đã sai
+          vi: Ghi đè sai
         - en: Overwrite a partition by mistake
-          vi: Ghi đã nhầm một partition
+          vi: Ghi đè nhầm một partition
         - en: Recover with a snapshot rollback
           vi: Khôi phục bằng rollback snapshot
         - en: Row counts and checksums match before the mistake
@@ -189,7 +189,7 @@ slides:
       vi: Các thủ tục bảo trì là một phần của nền tảng, nên hãy test như code production.
     n:
       en: "The memorable simulation is the small-files one: learners watch the cost of a seemingly harmless trigger setting."
-      vi: "Mô phỏng đúng nhớ là file nhỏ: người học thấy cái giá của một cấu hình trigger tưởng chừng vô hại."
+      vi: "Mô phỏng đáng nhớ là file nhỏ: người học thấy cái giá của một cấu hình trigger tưởng chừng vô hại."
   - id: scenario-c-lab-performance-test-and-design-review
     k: lab
     t:

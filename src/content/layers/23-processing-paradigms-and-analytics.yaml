@@ -159,7 +159,7 @@ slides:
         tag: senior
         p:
           en: Overwrite a partition or merge by key. Never append blindly on retry.
-          vi: Ghi đã một partition hoặc merge theo khóa. Không bao giờ append mù quáng khi retry.
+          vi: Ghi đè một partition hoặc merge theo khóa. Không bao giờ append mù quáng khi retry.
       - h:
           en: Parameterize by logical date
           vi: Tham số hóa theo logical date
@@ -412,7 +412,7 @@ slides:
       vi: "Bộ công cụ của data engineer: CLI và công cụ tích hợp"
     lead:
       en: Small command-line tools solve a surprising share of daily problems. Integration CLIs move data between systems.
-      vi: Các công cụ dòng lệnh nhỏ giải quyết một phần đúng ngạc nhiên các vấn đề hằng ngày. CLI tích hợp chuyển dữ liệu giữa các hệ thống.
+      vi: Các công cụ dòng lệnh nhỏ giải quyết một phần đáng ngạc nhiên các vấn đề hằng ngày. CLI tích hợp chuyển dữ liệu giữa các hệ thống.
     blocks:
       - lang: bash
         title: toolkit_examples.sh

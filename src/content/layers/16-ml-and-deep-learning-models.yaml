@@ -7,7 +7,7 @@ slides:
       vi: "ML và deep learning: các model đứng sau công cụ"
     lead:
       en: You do not need to derive every algorithm, but you should know how each famous model works, what data format it expects, and which variables you control. That is what lets you choose, debug and explain.
-      vi: Bạn không cần tự suy ra mọi thuật toán, nhưng nên biết từng model nổi tiếng hoạt động thế nào, nhận dữ liệu định dạng gì và bạn điều khiển những biến nào. Đã là điều giúp bạn chọn, debug và giải thích.
+      vi: Bạn không cần tự suy ra mọi thuật toán, nhưng nên biết từng model nổi tiếng hoạt động thế nào, nhận dữ liệu định dạng gì và bạn điều khiển những biến nào. Đó là điều giúp bạn chọn, debug và giải thích.
     cols: 3
     cards:
       - h:
@@ -254,7 +254,7 @@ slides:
       vi: "Model đơn giản nhất và vẫn là baseline đầu tiên đúng đắn: tổng có trọng số của các đặc trưng."
     how:
       - en: "Linear: ŷ = w·x + b. Fit w and b by minimizing MSE (closed form: w = (XᵀX)⁻¹Xᵀy, or gradient descent)."
-        vi: "Tuyến tính: ŷ = w·x + b. Tìm w, b bằng cách giảm MSE (công thức đúng w = (XᵀX)⁻¹Xᵀy, hoặc gradient descent)."
+        vi: "Tuyến tính: ŷ = w·x + b. Tìm w, b bằng cách giảm MSE (công thức đóng w = (XᵀX)⁻¹Xᵀy, hoặc gradient descent)."
       - en: "Logistic: p = σ(w·x + b) with σ(z) = 1 / (1 + e^−z). Fit by minimizing log loss."
         vi: "Logistic: p = σ(w·x + b) với σ(z) = 1 / (1 + e^−z). Tìm bằng cách giảm log loss."
       - en: Predict class 1 when p exceeds a threshold (0.5 by default; choose by business cost).
@@ -357,7 +357,7 @@ slides:
       - en: Each round compute the gradient of the loss for every row (for squared error this is the residual y − F).
         vi: Mỗi vòng tính gradient của loss cho từng dòng (với bình phương sai số là phần dư y − F).
       - en: Fit a small tree h_m to those gradients, then update F_m = F_(m−1) + η·h_m, where η is the learning rate.
-        vi: Khớp một cây nhỏ h_m với các gradient đã, rồi cập nhật F_m = F_(m−1) + η·h_m, với η là learning rate.
+        vi: Khớp một cây nhỏ h_m với các gradient đó, rồi cập nhật F_m = F_(m−1) + η·h_m, với η là learning rate.
       - en: XGBoost also uses second-order information and penalizes leaf weights (λ) and tree size (γ). LightGBM uses histograms and leaf-wise growth for speed.
         vi: XGBoost còn dùng thông tin bậc hai và phạt trọng số lá (λ) và kích thước cây (γ). LightGBM dùng histogram và mọc cây theo lá để nhanh.
     use:
@@ -454,7 +454,7 @@ slides:
       - en: Compute the covariance matrix C = XᵀX / (n − 1) and its eigenvectors (in practice via SVD).
         vi: Tính ma trận hiệp phương sai C = XᵀX / (n − 1) và các vector riêng (thực tế dùng SVD).
       - en: Sort eigenvectors by eigenvalue. These are the principal components; eigenvalues are the variances.
-        vi: Sắp xếp vector riêng theo trị riêng. Đã là các thành phần chính; trị riêng là các variance.
+        vi: Sắp xếp vector riêng theo trị riêng. Đó là các thành phần chính; trị riêng là các variance.
       - en: "Project: Z = X_centered · W_k, keeping k components that explain enough variance (for example 95 percent)."
         vi: "Chiếu: Z = X_centered · W_k, giữ k thành phần giải thích đủ variance (ví dụ 95 phần trăm)."
     use:
@@ -896,7 +896,7 @@ slides:
       vi: Học cách khử nhiễu từng bước. Việc sinh bắt đầu từ nhiễu thuần và khử nhiễu thành dữ liệu.
     how:
       - en: "Forward process: add Gaussian noise over T steps. In closed form x_t = √ᾱ_t·x₀ + √(1 − ᾱ_t)·ε, with ε ~ N(0, I)."
-        vi: "Quá trình thuận: thêm nhiễu Gauss qua T bước. Dạng đúng x_t = √ᾱ_t·x₀ + √(1 − ᾱ_t)·ε, với ε ~ N(0, I)."
+        vi: "Quá trình thuận: thêm nhiễu Gauss qua T bước. Dạng đóng x_t = √ᾱ_t·x₀ + √(1 − ᾱ_t)·ε, với ε ~ N(0, I)."
       - en: "Train a network ε_θ(x_t, t) to predict the added noise: loss = ‖ε − ε_θ(x_t, t)‖²."
         vi: "Huấn luyện mạng ε_θ(x_t, t) dự đoán nhiễu đã thêm: loss = ‖ε − ε_θ(x_t, t)‖²."
       - en: "Sampling: start from x_T ~ N(0, I) and repeatedly subtract predicted noise down to x₀ (DDPM uses many steps; DDIM and others use fewer)."
@@ -935,7 +935,7 @@ slides:
         loss.backward()
     n:
       en: The training step is just regression on noise. That simplicity is a big reason diffusion trains more stably than a GAN.
-      vi: Bước huấn luyện chỉ là hồi quy trên nhiễu. Sự đơn giản đã là lý do lớn khiến diffusion huấn luyện ổn định hơn GAN.
+      vi: Bước huấn luyện chỉ là hồi quy trên nhiễu. Sự đơn giản đó là lý do lớn khiến diffusion huấn luyện ổn định hơn GAN.
   - id: graph-neural-network-gnn
     k: model
     t:

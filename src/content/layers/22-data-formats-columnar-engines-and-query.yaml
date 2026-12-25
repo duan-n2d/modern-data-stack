@@ -125,7 +125,7 @@ slides:
                 vi: Lớn, parse chậm, kiểu dữ liệu bị đoán
     n:
       en: "Parquet’s footer is the key: a reader fetches it first, then uses statistics to skip row groups. Sorting data on common filter columns makes those statistics far more selective."
-      vi: "Footer của Parquet là mấu chốt: reader lấy nó trước rồi dùng thống kê để bỏ qua row group. Sắp xếp dữ liệu theo các cột lọc thường dùng làm các thống kê đã chọn lọc hơn nhiều."
+      vi: "Footer của Parquet là mấu chốt: reader lấy nó trước rồi dùng thống kê để bỏ qua row group. Sắp xếp dữ liệu theo các cột lọc thường dùng làm các thống kê đó chọn lọc hơn nhiều."
   - id: writing-inspecting-and-reading-parquet
     k: code
     t:

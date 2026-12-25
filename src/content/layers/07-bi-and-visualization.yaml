@@ -308,7 +308,7 @@ slides:
           vi: Bộ lọc cuối `<` loại trừ ngày cuối. Điều chỉnh nếu date picker cần inclusive.
     n:
       en: "The code is deliberately small. Pull attention to parameter binding and the read-only connection: those two lines are the difference between a toy and something safe to share. The date range end is exclusive in this query; note that as a deliberate choice you would confirm with users."
-      vi: "Code cố ý viết nhỏ gọn. Hãy tập trung vào việc bind parameter và kết nối chỉ đọc: hai dòng đã là khác biệt giữa đồ chơi và thứ an toàn để chia sẻ. Cận cuối của khoảng ngày là exclusive trong query này; hãy nêu đã là lựa chọn có chủ đích mà bạn sẽ xác nhận với người dùng."
+      vi: "Code cố ý viết nhỏ gọn. Hãy tập trung vào việc bind parameter và kết nối chỉ đọc: hai dòng đó là khác biệt giữa đồ chơi và thứ an toàn để chia sẻ. Cận cuối của khoảng ngày là exclusive trong query này; hãy nêu đó là lựa chọn có chủ đích mà bạn sẽ xác nhận với người dùng."
   - id: design-patterns-dashboards-and-self-service
     k: cards
     t:
