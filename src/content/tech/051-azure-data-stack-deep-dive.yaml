@@ -51,13 +51,22 @@ slides:
             properties: {
               isHnsEnabled: true
               minimumTlsVersion: 'TLS1_2'
-              allowBlobPublicAccess: false
+              allowBlobPublicAccess: false      // no anonymous access
+              allowSharedKeyAccess: false       // Entra ID only, no account keys
+              publicNetworkAccess: 'Disabled'   // private endpoints only
+              networkAcls: { defaultAction: 'Deny', bypass: 'None' }  // trusted Azure services too
               supportsHttpsTrafficOnly: true
             }
           }
     points:
       - {h: {en: Scope roles and ACLs, vi: Scope role và ACL}, p: {en: "Grant the narrow data-plane role at the required container or filesystem, then verify directory ACL inheritance.", vi: "Cấp data-plane role hẹp tại container hoặc filesystem cần thiết, sau đó verify inheritance ACL directory."}}
-    n: {en: "Network isolation can break managed integration runtimes or private DNS; test name resolution from the actual runtime subnet.", vi: "Network isolation co the lam hong integration runtime hoac private DNS; test phan giai ten tu subnet runtime thuc."}
+    n: {en: "Network isolation can break managed integration runtimes or private DNS; test name resolution from the actual runtime subnet. `publicNetworkAccess` alone still lets trusted Azure services in; `bypass: 'None'` closes that path too. Leave it out only if a service such as Data Factory must connect without a private endpoint. Deploy one for dfs and one for blob, each with its private DNS zone. For an account already in use, create the endpoints and move clients off account keys before you apply `publicNetworkAccess` and `allowSharedKeyAccess`.", vi: "Network isolation có thể làm hỏng managed integration runtime hoặc private DNS; hãy test phân giải tên từ đúng subnet của runtime. Chỉ `publicNetworkAccess` thì các trusted Azure service vẫn vào được; `bypass: 'None'` đóng luôn đường đó. Chỉ bỏ dòng này nếu một dịch vụ như Data Factory phải kết nối mà không có private endpoint. Hãy deploy một endpoint cho dfs và một cho blob, mỗi endpoint có private DNS zone riêng. Với account đang được dùng, hãy tạo endpoint và chuyển client khỏi account key trước khi áp dụng `publicNetworkAccess` và `allowSharedKeyAccess`."}
+    refs:
+      - ["Azure Storage: network security limitations", https://learn.microsoft.com/en-us/azure/storage/common/storage-network-security-limitations]
+      - ["Storage account template 2023-05-01", https://learn.microsoft.com/en-us/azure/templates/microsoft.storage/2023-05-01/storageaccounts]
+      - ["Azure Storage: private endpoints", https://learn.microsoft.com/en-us/azure/storage/common/storage-private-endpoints]
+      - ["Azure Storage: prevent Shared Key", https://learn.microsoft.com/en-us/azure/storage/common/shared-key-authorization-prevent]
+    checked: {on: "2026-12-25", applies: "Microsoft.Storage 2023-05-01"}
   - id: implementation-adf-to-adls-publish
     k: list
     mod: [implementation]

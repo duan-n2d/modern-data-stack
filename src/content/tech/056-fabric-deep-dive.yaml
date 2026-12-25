@@ -64,16 +64,21 @@ slides:
     k: table
     mod: [operations]
     t: {en: "Fabric operations: capacity, refresh and governance", vi: "Vận hành Fabric: capacity, refresh và governance"}
-    lead: {en: "Coordinate refresh schedules and interactive usage so shared capacity remains predictable.", vi: "Dieu phoi lich refresh va interactive usage de shared capacity on dinh."}
+    lead: {en: "Manage the total capacity unit (CU) use of refresh and interactive work so shared capacity remains predictable.", vi: "Quản lý tổng mức dùng capacity unit (CU) của refresh và workload interactive để shared capacity ổn định."}
     head: [{en: Signal, vi: Tín hiệu}, {en: Inspect, vi: Kiểm tra}, {en: Response, vi: Phản hồi}]
     rows:
       - - {en: Capacity throttling, vi: Capacity throttling}
         - {en: "Workload utilization, concurrency and refresh overlap.", vi: "Utilization workload, concurrency và refresh overlap."}
-        - {en: "Stagger refresh, tune workload and resize using measured demand.", vi: "Gian refresh, tune workload va resize dua tren nhu cau do duoc."}
+        - {en: "Cut the CU cost of the heaviest operations, move background work to another capacity or on-demand Spark billing, or resize the SKU. Staggering refreshes barely lowers CU use, because background work is smoothed over 24 hours.", vi: "Giảm chi phí CU của các operation nặng nhất, chuyển việc background sang capacity khác hoặc sang on-demand billing cho Spark, hoặc resize SKU. Giãn lịch refresh gần như không giảm mức dùng CU, vì việc background được smoothing trong 24 giờ."}
       - - {en: Refresh failure, vi: Refresh failure}
         - {en: "Source credentials, gateway or shortcut access and dependency state.", vi: "Credential source, gateway hoặc shortcut access và dependency state."}
         - {en: "Assign an owner and retry only after fixing the failed dependency.", vi: "Gán owner và retry sau khi sửa dependency bị lỗi."}
-    n: {en: "Track freshness SLOs and capacity consumption per product team; shared capacity needs explicit workload ownership.", vi: "Theo doi freshness SLO va capacity consumption theo product team; shared capacity can owner workload ro rang."}
+    n: {en: "Track freshness SLOs and capacity consumption per product team; shared capacity needs explicit workload ownership. Throttling depends on future capacity already used: over 10 minutes, interactive requests are delayed 20 seconds; over 60 minutes, interactive requests are rejected; over 24 hours, all requests are rejected. Staggering refreshes does help when Spark jobs compete for VCores.", vi: "Theo dõi freshness SLO và mức dùng capacity theo từng product team; shared capacity cần owner rõ ràng cho từng workload. Throttling phụ thuộc lượng future capacity đã dùng: trên 10 phút, request interactive bị trễ 20 giây; trên 60 phút, request interactive bị từ chối; trên 24 giờ, mọi request bị từ chối. Giãn lịch refresh vẫn có ích khi các Spark job tranh nhau VCore."}
+    refs:
+      - [Fabric throttling, https://learn.microsoft.com/en-us/fabric/enterprise/throttling]
+      - [Fabric Spark billing, https://learn.microsoft.com/en-us/fabric/data-engineering/autoscale-billing-for-spark-overview]
+      - [Fabric Spark concurrency, https://learn.microsoft.com/en-us/fabric/data-engineering/spark-job-concurrency-and-queueing]
+    checked: {on: "2026-12-25"}
   - id: troubleshooting-shortcuts-and-refresh-failures
     k: table
     mod: [troubleshooting]
@@ -107,10 +112,13 @@ slides:
     mod: [lab]
     t: {en: "Fabric lab: debug a throttled workspace", vi: "Lab Fabric: debug workspace bị throttled"}
     lead: {en: "Restore a missed data freshness target while protecting interactive workloads on shared capacity.", vi: "Khôi phục freshness target bị miss trong khi bảo vệ workload interactive trên shared capacity."}
-    scenario: {en: "A scheduled lakehouse refresh overlaps with a reporting peak and is repeatedly throttled.", vi: "Lakehouse refresh theo lich trung voi reporting peak va bi throttle lien tuc."}
+    scenario: {en: "Heavy background jobs have used more than 24 hours of future capacity. Report queries were first delayed, then rejected, and now a scheduled lakehouse refresh is rejected too.", vi: "Các job background nặng đã dùng hơn 24 giờ future capacity. Query của report lúc đầu bị trễ, sau đó bị từ chối, và giờ lakehouse refresh theo lịch cũng bị từ chối."}
     input: {en: "Capacity metrics, refresh history, workspace ownership and dependency graph.", vi: "Metric capacity, refresh history, owner workspace và dependency graph."}
     tasks: [{en: "Identify the capacity and dependency bottleneck.", vi: "Tìm nút thắt capacity và dependency."}, {en: "Propose schedule, model or capacity changes with trade-offs.", vi: "Đề xuất đổi schedule, model hoặc capacity kèm trade-off."}, {en: "Define freshness and interactive latency verification.", vi: "Định nghĩa verify freshness và interactive latency."}]
     expected: {en: "A measured recovery plan that identifies owners and protects high-priority reporting.", vi: "Kế hoạch recovery có đo lường, owner và bảo vệ reporting ưu tiên cao."}
     rubric: [{en: "Uses capacity evidence rather than guessing at SKU size.", vi: "Dùng bằng chứng capacity thay vì đoán SKU size."}, {en: "Includes a freshness acceptance check.", vi: "Có freshness acceptance check."}]
     design: {en: "State workload priorities, refresh windows and rollback criteria.", vi: "Nêu ưu tiên workload, refresh window và tiêu chí rollback."}
     n: {en: "A capacity increase is only one option; score the evidence and operational ownership in the proposed fix.", vi: "Tăng capacity chỉ là một lựa chọn; chấm bằng chứng và owner vận hành trong cách sửa."}
+    refs:
+      - [Fabric throttling, https://learn.microsoft.com/en-us/fabric/enterprise/throttling]
+    checked: {on: "2026-12-25"}

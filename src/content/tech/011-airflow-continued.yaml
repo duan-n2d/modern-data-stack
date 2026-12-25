@@ -13,7 +13,7 @@ slides:
       - - Executor
         - {en: "Chooses local, Celery or Kubernetes execution behavior.", vi: "Chọn cách chạy local, Celery hoặc Kubernetes."}
       - - Worker
-        - {en: "Runs the task and reports state through the metadata database.", vi: "Chạy task và báo cáo state qua metadata database."}
+        - {en: "Runs the task and reports state to the API server; in Airflow 3 it has no direct access to the metadata database.", vi: "Chạy task và báo cáo state cho API server; ở Airflow 3, worker không truy cập trực tiếp metadata database."}
     flow:
       - {en: "Parse DAG files", vi: "Parse file DAG"}
       - {en: "Schedule runnable task instances", vi: "Schedule task instance có thể chạy"}
@@ -21,6 +21,9 @@ slides:
     ops:
       - {en: "Keep tasks idempotent and make external side effects explicit.", vi: "Giữ task idempotent và làm rõ side effect bên ngoài."}
     n: {en: "Use Airflow for orchestration boundaries: wait for data, call a bounded job, validate its result and record ownership.", vi: "Dùng Airflow cho ranh giới điều phối: chờ dữ liệu, gọi job có giới hạn, validate kết quả và ghi owner."}
+    refs:
+      - [Airflow architecture overview, https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/overview.html]
+    checked: {on: "2026-12-25", applies: "Airflow 3.4"}
   - id: airflow-configuration-retries-timeouts-and-pools
     k: code
     mod: [config]
@@ -31,14 +34,14 @@ slides:
         title: dag_defaults.py
         code: |-
           from datetime import timedelta
-          from airflow import DAG
-          from airflow.operators.python import PythonOperator
+          from airflow.providers.standard.operators.python import PythonOperator
+          from airflow.sdk import CronDataIntervalTimetable, DAG
           from pendulum import datetime
 
           with DAG(
               dag_id="daily_orders",
               start_date=datetime(2026, 1, 1, tz="UTC"),
-              schedule="0 2 * * *",
+              schedule=CronDataIntervalTimetable("0 2 * * *", timezone="UTC"),  # scheduled runs: ds = the previous day
               catchup=False,
               max_active_runs=1,
               default_args={"retries": 2, "retry_delay": timedelta(minutes=10)},
@@ -48,20 +51,30 @@ slides:
                                     execution_timeout=timedelta(minutes=45), pool="warehouse")
     points:
       - {h: {en: Retry only safe work, vi: Chỉ retry công việc an toàn}, p: {en: "A retry must not duplicate a charge or publish a second event. Put non-idempotent effects behind a deduplication key.", vi: "Retry không được lặp charge hay publish event lần hai. Đặt side effect không idempotent sau dedup key."}}
-    n: {en: "Tune pools from downstream capacity and monitor queued time separately from task runtime.", vi: "Điều chỉnh pool theo capacity downstream và theo dõi thời gian queued tách khỏi runtime task."}
+    n: {en: "Tune pools from downstream capacity, and monitor scheduled and queued time separately from task runtime.", vi: "Điều chỉnh pool theo capacity downstream, và theo dõi thời gian scheduled và queued tách khỏi runtime task."}
+    refs:
+      - [Upgrading to Airflow 3, https://airflow.apache.org/docs/apache-airflow/stable/installation/upgrading_to_airflow3.html]
+      - [Airflow timetables, https://airflow.apache.org/docs/apache-airflow/stable/authoring-and-scheduling/timetable.html]
+      - [Airflow pools, https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/pools.html]
+    checked: {on: "2026-12-25", applies: "Airflow 3.2–3.4"}
   - id: airflow-implementation-backfill-and-data-intervals
     k: code
     mod: [implementation]
     t: {en: "Airflow implementation: data intervals and backfills", vi: "Triển khai Airflow: data interval và backfill"}
-    lead: {en: "A scheduled run describes an interval of data, not merely the time at which a process started.", vi: "Một run theo lịch mô tả một khoảng dữ liệu, không chỉ thời điểm process bắt đầu."}
+    lead: {en: "With a data-interval timetable, a scheduled run describes an interval of data, not merely the time at which a process started.", vi: "Với data-interval timetable, một run theo lịch mô tả một khoảng dữ liệu, không chỉ thời điểm process bắt đầu."}
     blocks:
       - lang: python
         title: interval_aware_task.py
         code: |-
-          from airflow.decorators import dag, task
+          from airflow.sdk import CronDataIntervalTimetable, dag, task
           from pendulum import datetime
 
-          @dag(start_date=datetime(2026, 1, 1, tz="UTC"), schedule="@daily", catchup=False)
+          @dag(
+              start_date=datetime(2026, 1, 1, tz="UTC"),
+              # Airflow 3: a bare "@daily" gives a zero-width interval (start = end)
+              schedule=CronDataIntervalTimetable("@daily", timezone="UTC"),
+              catchup=False,
+          )
           def orders_daily():
               @task
               def transform(data_interval_start=None, data_interval_end=None):
@@ -73,7 +86,12 @@ slides:
           orders_daily()
     points:
       - {h: {en: Make reruns deterministic, vi: Làm rerun deterministic}, p: {en: "Use the interval in extraction predicates and write to a deterministic partition or merge key.", vi: "Dùng interval trong predicate extract và ghi vào partition hoặc merge key deterministic."}}
-    n: {en: "Test one missed interval, an overlapping rerun and a late upstream completion before enabling catchup.", vi: "Test một interval bị bỏ lỡ, rerun chồng lấn và upstream đến muộn trước khi bật catchup."}
+      - {h: {en: Ask for the interval, vi: Khai báo interval tường minh}, p: {en: "In Airflow 3, a plain cron string uses `CronTriggerTimetable`, so data_interval_start equals data_interval_end. Use `CronDataIntervalTimetable`, or set `[scheduler] create_cron_data_intervals = True`, when tasks read the data interval.", vi: "Trong Airflow 3, chuỗi cron thuần dùng `CronTriggerTimetable`, nên data_interval_start bằng data_interval_end. Khi task đọc data interval, hãy dùng `CronDataIntervalTimetable` hoặc đặt `[scheduler] create_cron_data_intervals = True`."}}
+    n: {en: "Test one missed interval, an overlapping rerun and a late upstream completion before enabling catchup. airflow.sdk exports this timetable since Airflow 3.2; on 3.0 and 3.1, import it from airflow.timetables.interval.", vi: "Test một interval bị bỏ lỡ, rerun chồng lấn và upstream đến muộn trước khi bật catchup. airflow.sdk có timetable này từ Airflow 3.2; với 3.0 và 3.1, import từ airflow.timetables.interval."}
+    refs:
+      - [Airflow timetables, https://airflow.apache.org/docs/apache-airflow/stable/authoring-and-scheduling/timetable.html]
+      - [Upgrading to Airflow 3, https://airflow.apache.org/docs/apache-airflow/stable/installation/upgrading_to_airflow3.html]
+    checked: {on: "2026-12-25", applies: "Airflow 3.2–3.4"}
   - id: airflow-operations-scheduler-health-and-alerts
     k: table
     mod: [operations]
@@ -82,12 +100,15 @@ slides:
     head: [{en: Signal, vi: Tín hiệu}, {en: Meaning, vi: Ý nghĩa}, {en: Action, vi: Hành động}]
     rows:
       - - {en: Tasks queued but not running, vi: Task queued nhưng chưa chạy}
-        - {en: "Executor, pool, worker capacity or concurrency limit is the bottleneck.", vi: "Executor, pool, capacity worker hoặc giới hạn concurrency là nút thắt."}
-        - {en: "Compare pool slots, worker heartbeats and queue age before scaling.", vi: "So sánh pool slot, heartbeat worker và tuổi queue trước khi scale."}
+        - {en: "Worker capacity or the executor is the bottleneck (a full pool shows as scheduled, not queued).", vi: "Capacity worker hoặc executor là nút thắt (pool đầy thì task ở scheduled, không phải queued)."}
+        - {en: "Compare worker heartbeats and queue age before scaling.", vi: "So sánh heartbeat worker và tuổi queue trước khi scale."}
       - - {en: Scheduler heartbeat gap, vi: Khoảng heartbeat scheduler}
         - {en: "Scheduler is overloaded or metadata database latency is high.", vi: "Scheduler quá tải hoặc metadata database có latency cao."}
-        - {en: "Inspect parsing duration, DB locks and scheduler logs.", vi: "Kiểm tra thời gian parse, lock DB và log scheduler."}
+        - {en: "Inspect DB locks and scheduler logs.", vi: "Kiểm tra lock DB và log scheduler."}
     n: {en: "Page on missed data freshness and scheduler heartbeat separately; users care about output freshness, operators need the cause.", vi: "Alert freshness bị miss và heartbeat scheduler tách nhau; người dùng cần output mới, operator cần nguyên nhân."}
+    refs:
+      - [Airflow pools, https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/pools.html]
+    checked: {on: "2026-12-25", applies: "Airflow 3.4"}
   - id: airflow-performance-dag-parsing-and-task-granularity
     k: table
     mod: [performance]
@@ -96,9 +117,13 @@ slides:
     head: [{en: Problem, vi: Vấn đề}, {en: Why it hurts, vi: Vì sao tốn}, {en: Remedy, vi: Cách xử lý}]
     rows:
       - - {en: Heavy top-level DAG code, vi: Code nặng ở top-level DAG}
-        - {en: "Scheduler executes imports repeatedly.", vi: "Scheduler lặp lại việc import nhiều lần."}
+        - {en: "The DAG processor re-executes imports on every parse, which delays DAG updates.", vi: "DAG processor chạy lại import ở mỗi lần parse, làm DAG cập nhật chậm."}
         - {en: "Keep DAG generation cheap and move work into tasks.", vi: "Giữ việc tạo DAG nhẹ và đưa work vào task."}
       - - {en: One task per tiny record, vi: Một task cho mỗi record nhỏ}
         - {en: "Metadata overhead exceeds useful processing.", vi: "Overhead metadata lớn hơn xử lý hữu ích."}
         - {en: "Batch records and use a bounded worker job.", vi: "Batch record và dùng worker job có giới hạn."}
     n: {en: "Measure scheduler loop duration, task queue age and task runtime distributions; one average hides the bottleneck.", vi: "Đo duration scheduler loop, tuổi queue và phân bố runtime task; một giá trị trung bình sẽ che nút thắt."}
+    refs:
+      - [Airflow architecture overview, https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/overview.html]
+      - [DAG file processing, https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/dagfile-processing.html]
+    checked: {on: "2026-12-25", applies: "Airflow 3.4"}

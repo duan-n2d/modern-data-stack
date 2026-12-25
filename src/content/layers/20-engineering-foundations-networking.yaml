@@ -438,6 +438,7 @@ slides:
       - lang: sql
         title: orders_service_outbox.sql (PostgreSQL)
         code: |-
+          -- outbox also has: event_seq bigint generated always as identity
           -- One local transaction: the state change and its event commit together
           begin;
           update orders set status = 'SHIPPED' where order_id = 42;
@@ -453,9 +454,12 @@ slides:
             "database.hostname": "orders-db",
             "database.dbname": "orders",
             "topic.prefix": "orders",
+            "plugin.name": "pgoutput",
+            "publication.autocreate.mode": "filtered",
             "table.include.list": "public.outbox",
             "transforms": "outbox",
-            "transforms.outbox.type": "io.debezium.transforms.outbox.EventRouter"
+            "transforms.outbox.type": "io.debezium.transforms.outbox.EventRouter",
+            "transforms.outbox.table.fields.additional.placement": "event_seq:envelope"
           }
       - lang: sql
         title: merge_into_iceberg.sql (Spark SQL)
@@ -502,8 +506,12 @@ slides:
           en: Delete outbox rows after capture, and compact the small files that streaming writes leave in Iceberg.
           vi: Xóa các dòng outbox sau khi đã capture, và compact các file nhỏ mà ghi streaming để lại trong Iceberg.
     n:
-      en: The outbox column names shown are the Debezium EventRouter defaults; check the current Debezium documentation for routing options. The Iceberg sink can be Kafka Connect, Flink or Spark Structured Streaming.
-      vi: Tên cột outbox ở đây là mặc định của Debezium EventRouter; hãy xem tài liệu Debezium hiện hành cho các tùy chọn định tuyến. Sink vào Iceberg có thể là Kafka Connect, Flink hoặc Spark Structured Streaming.
+      en: The outbox column names shown are the Debezium EventRouter defaults, except `event_seq`, which we add for the merge. Because it is placed in the envelope, the message value holds `payload` and `event_seq`, and the bronze loader must parse `payload`, which is JSON text by default. Check the current Debezium documentation for routing options. The Iceberg sink can be Kafka Connect, Flink or Spark Structured Streaming.
+      vi: Tên cột outbox ở đây là mặc định của Debezium EventRouter, trừ `event_seq` do ta thêm cho bước merge. Vì nó nằm trong envelope, giá trị message gồm `payload` và `event_seq`, và bước nạp bronze phải parse `payload`, mặc định là chuỗi JSON. Hãy xem tài liệu Debezium hiện hành cho các tùy chọn định tuyến. Sink vào Iceberg có thể là Kafka Connect, Flink hoặc Spark Structured Streaming.
+    refs:
+      - [Debezium outbox event router, https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html]
+      - [Debezium PostgreSQL connector, https://debezium.io/documentation/reference/stable/connectors/postgresql.html]
+    checked: {on: "2026-12-25", applies: "Debezium 3.8"}
   - id: cqrs-separate-write-and-read-models
     k: cards
     t:

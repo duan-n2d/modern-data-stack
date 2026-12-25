@@ -22,13 +22,18 @@ slides:
             'write.target-file-size-bytes' = '536870912',
             'write.distribution-mode' = 'hash'
           );
-          ALTER TABLE lake.orders ADD PARTITION FIELD years(ordered_at);
+          -- Partition evolution, if daily partitions grow too large:
+          -- new data is split by hour, existing files keep the daily layout
+          ALTER TABLE lake.orders ADD PARTITION FIELD hours(ordered_at);
     points:
       - h: {en: Choose transforms from predicates, vi: Chọn transform từ predicate}
         p: {en: "Partition by the time grain and keys that queries filter on. Avoid raw identity partitions that create millions of directories.", vi: "Partition theo grain thời gian và key mà query dùng để filter. Tránh partition identity tạo hàng triệu thư mục."}
       - h: {en: Treat properties as workload decisions, vi: Xem properties là quyết định workload}
         p: {en: "File size, distribution mode and merge mode affect both write cost and read planning. Record the reason for each non-default setting.", vi: "Kích thước file, distribution mode và merge mode ảnh hưởng cả chi phí ghi lẫn planning khi đọc. Ghi lại lý do cho mỗi setting."}
     n: {en: "Validate partition evolution against representative queries and file counts before applying it to a large table.", vi: "Kiểm tra partition evolution bằng query điển hình và số lượng file trước khi áp dụng cho table lớn."}
+    refs:
+      - ["Iceberg Spark DDL: add partition field", https://iceberg.apache.org/docs/latest/spark-ddl/#alter-table-add-partition-field]
+    checked: {on: "2026-12-25", applies: "Iceberg 1.12"}
   - id: implementation-safe-cdc-upsert
     k: code
     mod: [implementation]

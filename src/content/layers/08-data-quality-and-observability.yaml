@@ -23,7 +23,7 @@ slides:
         tag: must
         p:
           en: Did the usual number of rows arrive? Zero rows and doubled rows are both incidents.
-          vi: Số dòng đến có đúng như thường lệ không? Không có dòng nào và gấp ??i số dòng đều là sự cố.
+          vi: Số dòng đến có đúng như thường lệ không? Không có dòng nào và gấp đôi số dòng đều là sự cố.
       - h: Schema
         tag: must
         p:
@@ -93,19 +93,19 @@ slides:
           vi: Thư viện expectation phong phú; hoạt động với nhiều backend
         - en: More setup and configuration than dbt tests
           vi: Setup và cấu hình nhiều hơn dbt test
-        - en: Open source core plus a managed offering
-          vi: Lõi mã nguồn mở kèm dịch vụ managed
+        - en: Open source (GX Core, stewarded by Fivetran since 2026); GX Cloud closed to the public in June 2026
+          vi: Mã nguồn mở (GX Core, do Fivetran quản lý từ 2026); GX Cloud ngừng mở cho công chúng từ tháng 6/2026
       - - Soda
-        - en: Checks language and platform
-          vi: Ngôn ngữ check và nền tảng
-        - en: Declarative checks with a simple YAML-like language
-          vi: Check khai báo (declarative) bằng ngôn ngữ đơn giản giống YAML
-        - en: Readable checks; open-source scanning engine
-          vi: Check dễ đọc; engine scan mã nguồn mở
+        - en: Data contract engine and platform
+          vi: Engine data contract và nền tảng
+        - en: Declarative data contracts in YAML
+          vi: Data contract khai báo (declarative) bằng YAML
+        - en: Readable checks; source-available engine
+          vi: Check dễ đọc; engine source-available
         - en: Advanced features need the paid platform
           vi: Tính năng nâng cao cần nền tảng trả phí
-        - en: Open source plus platform plans
-          vi: Mã nguồn mở kèm gói nền tảng
+        - en: Source-available core (Elastic License 2.0) plus platform plans
+          vi: Lõi source-available (Elastic License 2.0) kèm gói nền tảng
       - - Elementary
         - en: dbt-native observability (open source)
           vi: Observability native với dbt (mã nguồn mở)
@@ -115,8 +115,8 @@ slides:
           vi: Chạy bên trong dbt; báo cáo từ dbt artifact
         - en: Tied to dbt workflows
           vi: Gắn chặt với workflow dbt
-        - en: Open source plus cloud option
-          vi: Mã nguồn mở kèm tùy chọn cloud
+        - en: Open source plus cloud option (acquired by Boomi, October 2026)
+          vi: Mã nguồn mở kèm tùy chọn cloud (được Boomi mua lại, tháng 10/2026)
       - - Monte Carlo
         - en: Data observability platform
           vi: Nền tảng data observability
@@ -137,7 +137,7 @@ slides:
         - en: Primarily a change-validation tool, not a monitor
           vi: Chủ yếu là công cụ kiểm tra thay đổi, không phải monitor
         - Subscription
-      - - Bigeye / Metaplane
+      - - Bigeye / Metaplane by Datadog
         - en: Observability platforms
           vi: Nền tảng observability
         - en: Monitoring tables without writing every test
@@ -153,6 +153,11 @@ slides:
     n:
       en: "Three jobs: assert rules (dbt tests, Great Expectations, Soda), detect anomalies (Elementary, Monte Carlo, Bigeye, Metaplane), and validate changes (Datafold). Most teams need all three eventually, not all on day one."
       vi: "Ba việc: kiểm tra quy tắc (dbt test, Great Expectations, Soda), phát hiện anomaly (Elementary, Monte Carlo, Bigeye, Metaplane) và validate thay đổi (Datafold). Hầu hết các nhóm rồi sẽ cần cả ba, nhưng không phải ngay từ ngày đầu."
+    refs:
+      - [Great Expectations update, https://greatexpectations.io/blog/an-update-from-great-expectations/]
+      - [Boomi on Elementary, https://boomi.com/blog/boomi-advances-trusted-data-for-ai-elementary/]
+      - [Soda Core license, https://github.com/sodadata/soda-core/blob/main/LICENSE]
+    checked: {on: "2026-12-25"}
   - id: deep-dive-layered-checks-in-dbt-and-soda
     k: code
     t:
@@ -165,13 +170,16 @@ slides:
       - lang: yaml
         title: models/marts/_marts__models.yml (dbt + Elementary)
         code: |-
+          # Same fct_orders entry as the contract; only the tests are shown
           models:
             - name: fct_orders
               data_tests:
                 - elementary.volume_anomalies:
-                    timestamp_column: ordered_at
+                    arguments:
+                      timestamp_column: ordered_at
                 - elementary.freshness_anomalies:
-                    timestamp_column: updated_at
+                    arguments:
+                      timestamp_column: updated_at
                 - elementary.schema_changes
               columns:
                 - name: order_id
@@ -180,40 +188,61 @@ slides:
                   data_tests:
                     - not_null
                     - dbt_utils.accepted_range:
-                        min_value: 0
-                        inclusive: true
+                        arguments:
+                          min_value: 0
+                          inclusive: true
       - lang: sql
         title: tests/assert_revenue_matches_finance.sql (singular test)
         code: |-
           -- Fails (returns rows) when monthly revenue differs from the
-          -- finance-approved figures by more than 0.5 percent.
+          -- finance-approved figures by more than 0.5 percent, or when a month
+          -- that finance has closed is missing from our data.
           with ours as (
               select date_trunc('month', ordered_at) as month, sum(order_amount) as revenue
               from {{ ref('fct_orders') }}
+              where order_status = 'shipped'  -- same rule as the revenue metric
               group by 1
           ),
           finance as (
+              -- closed months only
               select month, revenue from {{ ref('finance_monthly_revenue') }}
           )
-          select o.month, o.revenue, f.revenue as finance_revenue
-          from ours o
-          join finance f using (month)
-          where abs(o.revenue - f.revenue) > 0.005 * f.revenue
+          select f.month, o.revenue, f.revenue as finance_revenue
+          from finance f
+          left join ours o using (month)
+          where o.revenue is null
+             or abs(o.revenue - f.revenue) > 0.005 * abs(f.revenue)
       - lang: yaml
-        title: checks/orders.yml (SodaCL)
+        title: contracts/fct_orders.yml (Soda Core v4 data contract)
         code: |-
-          checks for orders:
-            - row_count > 0
-            - freshness(updated_at) < 6h
-            - missing_count(customer_id) = 0
-            - duplicate_count(order_id) = 0
-            - schema:
-                name: Required columns exist
-                fail:
-                  when required column missing: [order_id, customer_id, order_amount]
+          # soda contract verify -ds ds_config.yml -c contracts/fct_orders.yml
+          dataset: warehouse/analytics/marts/fct_orders   # datasource/database/schema/table
+          checks:
+            - schema:                       # the columns below must exist
+                allow_extra_columns: true
+                allow_other_column_order: true
+            - row_count:                    # default: more than 0
+            - freshness:
+                column: updated_at
+                threshold:
+                  unit: hour
+                  must_be_less_than: 6
+          columns:
+            - name: order_id
+              checks:
+                - duplicate:
+            - name: customer_id
+              checks:
+                - missing:
+            - name: order_amount
     n:
-      en: "Three tools, one idea: put each check where it is cheapest and most precise. The singular test is the business reconciliation; Elementary covers volume, freshness and schema monitoring; Soda shows the same rules in a different, declarative syntax. Package versions and exact test names should be checked against current docs."
-      vi: "Ba công cụ, một ý tưởng: đặt mỗi check ở nơi rẻ nhất và chính xác nhất. Singular test là đối soát nghiệp vụ; Elementary lo monitoring volume, freshness và schema; Soda thể hiện cùng các quy tắc đó bằng một cú pháp declarative khác. Phiên bản package và tên test chính xác nên được kiểm tra lại với tài liệu hiện hành."
+      en: "Three tools, one idea: put each check where it is cheapest and most precise. The singular test is the business reconciliation; Elementary covers volume, freshness and schema monitoring; Soda shows the same rules in a different, declarative syntax. Soda Core v3 used the older SodaCL checks syntax. Package versions and exact test names should be checked against current docs."
+      vi: "Ba công cụ, một ý tưởng: đặt mỗi check ở nơi rẻ nhất và chính xác nhất. Singular test là đối soát nghiệp vụ; Elementary lo monitoring volume, freshness và schema; Soda thể hiện cùng các quy tắc đó bằng một cú pháp declarative khác. Soda Core v3 dùng cú pháp check cũ là SodaCL. Phiên bản package và tên test chính xác nên được kiểm tra lại với tài liệu hiện hành."
+    refs:
+      - [dbt data tests, https://docs.getdbt.com/reference/resource-properties/data-tests]
+      - [Soda contract language, https://docs.soda.io/soda-documentation/developer-tools/contract-language-reference]
+      - [Soda Core release notes, https://docs.soda.io/release-notes/soda-core]
+    checked: {on: "2026-12-25", applies: "dbt 1.12, dbt 2.0, Elementary 0.26, Soda Core 4.35"}
   - id: design-pattern-the-data-test-pyramid
     k: svg
     t:

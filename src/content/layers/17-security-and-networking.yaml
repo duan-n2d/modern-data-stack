@@ -116,8 +116,8 @@ slides:
           vi: Xoay vòng, lease, audit; credential database động
         - en: Vault needs operating; cloud managers are cloud-specific
           vi: Vault cần vận hành; managed của cloud gắn với từng cloud
-        - en: Open source or enterprise; cloud managers priced per secret and call
-          vi: Mã nguồn mở hoặc enterprise; managed của cloud tính theo secret và lượt gọi
+        - en: Vault is source-available (BSL 1.1 since 1.15) or enterprise; OpenBao is its open-source fork; cloud managers priced per secret and call
+          vi: Vault là source-available (BSL 1.1 từ bản 1.15) hoặc enterprise; OpenBao là bản fork mã nguồn mở; managed của cloud tính theo secret và lượt gọi
       - - AWS KMS / Azure Key Vault / Cloud KMS
         - en: Key management
           vi: Quản lý khóa
@@ -156,6 +156,10 @@ slides:
     n:
       en: "Do not read every row. The point: identity, keys, secrets and private connectivity each have a managed option in every cloud, so the decision is consistency, not capability."
       vi: "Đừng đọc từng dòng. Ý chính: danh tính, khóa, secret và kết nối riêng đều có lựa chọn managed ở mọi cloud, nên quyết định nằm ở sự nhất quán, không phải khả năng."
+    refs:
+      - [Vault license, https://github.com/hashicorp/vault/blob/main/LICENSE]
+      - [OpenBao, https://openbao.org/]
+    checked: {on: "2026-12-25", applies: "Vault 1.15+"}
   - id: network-architecture-for-a-data-platform
     k: svg
     t:

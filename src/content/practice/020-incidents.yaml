@@ -139,7 +139,7 @@ slides:
     k: incident
     t:
       en: "Incident example 1 (data correctness): duplicated revenue after a backfill"
-      vi: "Ví dụ sự cố 1 (tính đúng dữ liệu): doanh thu bị nhân ??i sau backfill"
+      vi: "Ví dụ sự cố 1 (tính đúng dữ liệu): doanh thu bị nhân đôi sau backfill"
     lead:
       en: A composite teaching example, not a report of a real company incident.
       vi: Ví dụ giảng dạy tổng hợp, không phải báo cáo sự cố của một công ty thật.

@@ -50,6 +50,7 @@ slides:
                 sse_algorithm = "aws:kms"
                 kms_master_key_id = aws_kms_key.lake.arn
               }
+              bucket_key_enabled = true   # fewer KMS requests
             }
           }
           data "aws_iam_policy_document" "reader" {
@@ -57,10 +58,27 @@ slides:
               actions = ["s3:GetObject"]
               resources = ["${aws_s3_bucket.lake.arn}/curated/team-a/*"]
             }
+            statement {
+              actions = ["s3:ListBucket"]
+              resources = [aws_s3_bucket.lake.arn]
+              condition {
+                test = "StringLike"
+                variable = "s3:prefix"
+                values = ["curated/team-a/*"]
+              }
+            }
+            statement {   # the key policy must also allow IAM policies or this role
+              actions = ["kms:Decrypt"]
+              resources = [aws_kms_key.lake.arn]
+            }
           }
     points:
       - {h: {en: Separate catalog and object permissions, vi: Tách quyền catalog và object}, p: {en: "Grant only the table metadata and object prefixes a workload needs; include KMS decrypt only for approved keys.", vi: "Chỉ cấp metadata table và object prefix workload cần; chỉ cấp KMS decrypt cho key đã duyệt."}}
     n: {en: "Validate access from the actual execution role and private network path, not an administrator workstation.", vi: "Validate access từ execution role và network private thực tế, không từ máy administrator."}
+    refs:
+      - [Amazon S3 SSE-KMS, https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html]
+      - ["Terraform: S3 bucket encryption", https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_server_side_encryption_configuration]
+    checked: {on: "2026-12-25", applies: "Terraform AWS provider 6.x"}
   - id: implementation-glue-to-s3-curated-job
     k: list
     mod: [implementation]
@@ -95,12 +113,16 @@ slides:
     head: [{en: Symptom, vi: Triệu chứng}, {en: Check, vi: Kiểm tra}, {en: Fix, vi: Sửa}]
     rows:
       - - {en: "Table visible, files unreadable", vi: "Thấy table nhưng không đọc file"}
-        - {en: "Role's S3 prefix access, KMS decrypt and VPC endpoint policy.", vi: "Quyen S3 prefix cua role, KMS decrypt va VPC endpoint policy."}
-        - {en: "Grant the required object and key actions to the execution role.", vi: "Cap object action va key action can thiet cho execution role."}
+        - {en: "Whether the S3 location is registered with Lake Formation; then the role's S3 prefix access, KMS decrypt and VPC endpoint policy.", vi: "S3 location có đăng ký với Lake Formation hay không; sau đó là quyền S3 prefix của role, KMS decrypt và VPC endpoint policy."}
+        - {en: "Not registered: grant narrow `s3:GetObject`, `s3:ListBucket` and `kms:Decrypt` to the execution role. Registered: grant Lake Formation SELECT plus `lakeformation:GetDataAccess`, not direct S3 access.", vi: "Chưa đăng ký: cấp `s3:GetObject`, `s3:ListBucket` và `kms:Decrypt` với phạm vi hẹp cho execution role. Đã đăng ký: cấp quyền SELECT của Lake Formation và `lakeformation:GetDataAccess`, không cấp quyền S3 trực tiếp."}
       - - {en: Query scans all data, vi: Query scan toàn bộ data}
         - {en: "Partition predicate, file statistics and catalog partition state.", vi: "Partition predicate, file statistic và trạng thái partition catalog."}
         - {en: "Repair partition layout and use predicate types compatible with pruning.", vi: "Sửa partition layout và dùng predicate tương thích pruning."}
-    n: {en: "Use request IDs and CloudTrail events to identify the denied action before broadening policies.", vi: "Dung request ID va CloudTrail event tim action bi tu choi truoc khi mo rong policy."}
+    n: {en: "Use request IDs and CloudTrail events to identify the denied action before broadening policies. For a registered location, direct S3 access bypasses Lake Formation column and row permissions; also check that the registration role can use the KMS key. In hybrid access mode, first check whether the role is opted in.", vi: "Dùng request ID và CloudTrail event để tìm action bị từ chối trước khi mở rộng policy. Với location đã đăng ký, quyền S3 trực tiếp sẽ bỏ qua quyền theo cột và dòng của Lake Formation; hãy kiểm tra thêm role đăng ký location có dùng được KMS key không. Ở hybrid access mode, trước tiên hãy kiểm tra role đã được opt in chưa."}
+    refs:
+      - ["Lake Formation: underlying data access", https://docs.aws.amazon.com/lake-formation/latest/dg/access-control-underlying-data.html]
+      - ["Lake Formation: hybrid access mode", https://docs.aws.amazon.com/lake-formation/latest/dg/hybrid-access-mode.html]
+    checked: {on: "2026-12-25"}
   - id: performance-file-layout-and-query-cost
     k: table
     mod: [performance]

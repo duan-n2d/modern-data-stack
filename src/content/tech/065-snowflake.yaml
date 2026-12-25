@@ -71,16 +71,23 @@ slides:
       - en: DML writes new micro-partitions; old ones are kept for time travel.
         vi: DML ghi micro-partition mới; các partition cũ được giữ lại cho time travel.
     ops:
-      - en: Credits equal warehouse size times running time. Keep auto-suspend short.
-        vi: Credit bằng kích cỡ warehouse nhân thời gian chạy. Giữ auto-suspend ngắn.
+      - en: "Standard warehouses: credits equal size times running time for each running cluster, billed per second with a 60-second minimum at every start. Keep auto-suspend short (10 minutes or less). If queries usually arrive a few minutes apart, set it just above that gap."
+        vi: "Standard warehouse: credit bằng kích cỡ nhân thời gian chạy của từng cluster đang chạy, tính theo giây và tối thiểu 60 giây cho mỗi lần khởi động. Giữ auto-suspend ngắn (tối đa 10 phút). Nếu các query thường cách nhau vài phút, hãy đặt dài hơn khoảng nghỉ đó một chút."
+      - en: Adaptive Warehouses (Enterprise Edition or higher, selected regions) bill per query instead, with no size or auto-suspend to set.
+        vi: Adaptive Warehouse (Enterprise Edition trở lên, một số region) tính phí theo từng query, không cần đặt kích cỡ hay auto-suspend.
       - en: A bigger warehouse is not always faster. Test sizes against real queries.
         vi: Warehouse lớn hơn không phải lúc nào cũng nhanh hơn. Hãy test các kích cỡ với query thực tế.
       - en: Multi-cluster warehouses add concurrency, not single-query speed.
         vi: Warehouse multi-cluster tăng concurrency, không tăng tốc độ của một query đơn lẻ.
       - en: Add clustering keys only to very large, frequently filtered tables.
         vi: Chỉ thêm clustering key cho các bảng rất lớn và thường xuyên được lọc.
-      - en: Use separate warehouses and resource monitors per workload.
-        vi: Dùng warehouse và resource monitor riêng cho từng workload.
+      - en: Use separate warehouses per workload, each with a resource monitor. Monitors cover warehouses only; use budgets for serverless features such as Snowpipe and for AI services.
+        vi: Dùng warehouse riêng cho từng workload, mỗi warehouse có một resource monitor. Resource monitor chỉ theo dõi warehouse; hãy dùng budget cho tính năng serverless như Snowpipe và cho dịch vụ AI.
     n:
       en: Follow one query through the six steps. The senior takeaways are pruning (the cheapest query is the one that skips partitions) and workload isolation through multiple warehouses.
       vi: Theo dõi một query qua sáu bước. Điểm mấu chốt cho senior là pruning (query rẻ nhất là query bỏ qua được partition) và cô lập workload bằng nhiều warehouse.
+    refs:
+      - [Snowflake warehouse considerations, https://docs.snowflake.com/en/user-guide/warehouses-considerations]
+      - [Snowflake Adaptive Warehouses, https://docs.snowflake.com/en/user-guide/warehouses-adaptive]
+      - [Snowflake resource monitors, https://docs.snowflake.com/en/user-guide/resource-monitors]
+    checked: {on: "2026-12-25"}

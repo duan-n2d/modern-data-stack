@@ -44,15 +44,19 @@ slides:
         title: cluster_policy.json
         code: |-
           {
-            "spark_version": {"type": "fixed", "value": "14.3.x-scala2.12"},
+            "spark_version": {"type": "fixed", "value": "auto:latest-lts"},
             "autotermination_minutes": {"type": "range", "minValue": 10, "maxValue": 120},
             "num_workers": {"type": "range", "minValue": 1, "maxValue": 20},
             "data_security_mode": {"type": "fixed", "value": "SINGLE_USER"},
-            "custom_tags.owner": {"type": "required"}
+            "custom_tags.owner": {"type": "unlimited"}
           }
     points:
       - {h: {en: Match policy to workload, vi: Khớp policy với workload}, p: {en: "Interactive development and production jobs may need distinct policies, identities and termination behavior.", vi: "Development interactive và production job có thể cần policy, identity và termination behavior riêng."}}
-    n: {en: "Runtime names and access modes change; verify supported values in the target workspace and cloud before rollout.", vi: "Runtime name va access mode thay doi; verify gia tri ho tro trong workspace va cloud dich truoc rollout."}
+    n: {en: "`unlimited` makes the owner tag required without restricting its value. `auto:latest-lts` picks the newest LTS runtime when compute is created and does not update existing compute. Runtime names and access modes change; verify supported values in the target workspace and cloud before rollout.", vi: "`unlimited` bắt buộc phải có tag owner nhưng không giới hạn giá trị. `auto:latest-lts` chọn runtime LTS mới nhất khi tạo compute và không tự cập nhật compute đã có. Tên runtime và access mode thay đổi; hãy kiểm tra các giá trị được hỗ trợ trong workspace và cloud đích trước khi rollout."}
+    refs:
+      - [Databricks compute policy reference, https://docs.databricks.com/aws/en/admin/clusters/policy-definition]
+      - [Databricks Runtime releases, https://docs.databricks.com/aws/en/release-notes/runtime/]
+    checked: {on: "2026-12-25"}
   - id: implementation-job-with-delta-merge
     k: code
     mod: [implementation]

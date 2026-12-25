@@ -51,8 +51,8 @@ slides:
           vi: File Parquet, ORC hoặc Avro
       - - en: Delete files
           vi: File delete
-        - en: Positional or equality deletes for row-level changes (merge-on-read)
-          vi: Positional hoặc equality delete cho thay đổi ở mức dòng (merge-on-read)
+        - en: "Row-level changes for merge-on-read. Format v2: position and equality delete files. Format v3: deletion vectors (bitmaps in Puffin files) replace position delete files; equality deletes remain"
+          vi: "Thay đổi ở mức dòng cho merge-on-read. Format v2: position delete file và equality delete file. Format v3: deletion vector (bitmap trong file Puffin) thay position delete file; equality delete vẫn còn"
       - - Hidden partitioning
         - en: Partitions defined as transforms such as `day(ts)` or `bucket(id)`; queries need no partition column
           vi: Partition được định nghĩa dưới dạng transform như `day(ts)` hoặc `bucket(id)`; query không cần cột partition
@@ -79,8 +79,11 @@ slides:
       - en: The catalog is the coordination and access-control point. Choose it deliberately.
         vi: Catalog là điểm điều phối và kiểm soát truy cập. Hãy chọn có chủ đích.
     n:
-      en: "Walk the read path to show why Iceberg prunes well: three levels of statistics before any data file is opened. Then the commit path to show why concurrent writers are safe."
-      vi: "Đi qua read path để cho thấy vì sao Iceberg prune tốt: ba tầng thống kê trước khi mở bất kỳ file dữ liệu nào. Sau đó đến commit path để cho thấy vì sao nhiều writer đồng thời vẫn an toàn."
+      en: "Walk the read path to show why Iceberg prunes well: three levels of statistics before any data file is opened. Then the commit path to show why concurrent writers are safe. In format v3 a snapshot has at most one deletion vector per data file."
+      vi: "Đi qua read path để cho thấy vì sao Iceberg prune tốt: ba tầng thống kê trước khi mở bất kỳ file dữ liệu nào. Sau đó đến commit path để cho thấy vì sao nhiều writer đồng thời vẫn an toàn. Ở format v3, mỗi snapshot có tối đa một deletion vector cho mỗi file dữ liệu."
+    refs:
+      - ["Iceberg spec: row-level deletes", https://iceberg.apache.org/spec/#row-level-deletes]
+    checked: {on: "2026-12-25", applies: "Iceberg format v2, v3"}
   - id: table-formats-compared-iceberg-delta-lake-hudi
     k: table
     mod: [overview]
@@ -122,8 +125,8 @@ slides:
           vi: Partitioning với các tùy chọn indexing
       - - en: Row-level changes
           vi: Thay đổi ở mức dòng
-        - en: Copy-on-write or merge-on-read with delete files
-          vi: Copy-on-write hoặc merge-on-read với file delete
+        - en: Copy-on-write or merge-on-read, with delete files (v2) or deletion vectors (v3)
+          vi: Copy-on-write hoặc merge-on-read, với file delete (v2) hoặc deletion vector (v3)
         - en: Copy-on-write, with deletion vectors in newer versions
           vi: Copy-on-write, kèm deletion vector ở các phiên bản mới hơn
         - en: Copy-on-write or merge-on-read (a core strength)
@@ -149,6 +152,9 @@ slides:
     n:
       en: "Do not declare a winner. The decision is about engine mix and workload: multi-engine reads favor Iceberg, Databricks favors Delta, heavy upsert streams are Hudi territory."
       vi: "Đừng tuyên bố bên thắng. Quyết định phụ thuộc vào tổ hợp engine và workload: đọc đa engine nghiêng về Iceberg, Databricks nghiêng về Delta, stream upsert nặng là lãnh địa của Hudi."
+    refs:
+      - ["Iceberg spec: row-level deletes", https://iceberg.apache.org/spec/#row-level-deletes]
+    checked: {on: "2026-12-25", applies: "Iceberg format v2, v3"}
   - id: iceberg-internals-snapshots-maintenance-and-concurrency
     k: code
     mod: [internals]
@@ -302,8 +308,8 @@ slides:
       en: A streaming job writes every minute, leaving thousands of tiny files. Later a bad backfill overwrites good data.
       vi: Một job streaming ghi mỗi phút, để lại hàng nghìn file nhỏ. Sau đó một lần backfill hỏng ghi đè dữ liệu tốt.
     input:
-      en: Spark with an Iceberg REST or Hadoop catalog on local object storage. A script appending 100 small batches. A second script that overwrites a partition by mistake.
-      vi: Spark với Iceberg REST hoặc Hadoop catalog trên object storage cục bộ. Một script ghi thêm 100 batch nhỏ. Một script thứ hai ghi đè nhầm một partition.
+      en: Spark with an Iceberg REST or JDBC catalog on local object storage (not the Hadoop catalog, whose rename-based commit is unsafe there). A script appending 100 small batches. A second script that overwrites a partition by mistake.
+      vi: Spark với Iceberg REST hoặc JDBC catalog trên object storage cục bộ (không dùng Hadoop catalog, vì cơ chế commit dựa trên rename không an toàn ở đó). Một script ghi thêm 100 batch nhỏ. Một script thứ hai ghi đè nhầm một partition.
     tasks:
       - en: Append 100 small batches; record file count, average size and query time.
         vi: Ghi thêm 100 batch nhỏ; ghi lại số file, kích thước trung bình và thời gian query.
@@ -331,6 +337,10 @@ slides:
     n:
       en: "The restore step is the memorable one: it shows what snapshots really buy you."
       vi: "Bước khôi phục là bước đáng nhớ nhất: nó cho thấy snapshot thực sự mang lại điều gì."
+    refs:
+      - ["Iceberg spec: file system tables", https://iceberg.apache.org/spec/#file-system-tables]
+      - ["Iceberg Java quickstart: catalogs", https://iceberg.apache.org/docs/latest/java-api-quickstart/]
+    checked: {on: "2026-12-25"}
   - id: iceberg-lifecycle-a-write-and-a-read
     k: lifecycle
     mod: [internals]

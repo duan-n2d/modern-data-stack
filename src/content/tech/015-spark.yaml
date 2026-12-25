@@ -239,10 +239,10 @@ slides:
       en: A local or small-cluster Spark session. A generator producing events where 30 percent share one customer_id. A customer table of 5 million rows.
       vi: Một Spark session cục bộ hoặc cluster nhỏ. Bộ sinh dữ liệu trong đó 30 phần trăm sự kiện chung một customer_id. Bảng khách hàng 5 triệu dòng.
     tasks:
-      - en: Run the join and capture the stage task-time distribution.
-        vi: Chạy join và ghi lại phân phối thời gian task của stage.
-      - en: "Fix 1: enable adaptive skew join. Fix 2: salt the hot key. Fix 3: handle the hot key in a separate broadcast join."
-        vi: "Cách 1: bật adaptive skew join. Cách 2: salting key nóng. Cách 3: xử lý key nóng bằng broadcast join riêng."
+      - en: "Baseline: set `spark.sql.adaptive.skewJoin.enabled=false` (it is true by default), check that the plan uses a sort-merge join, run it and capture the stage task-time distribution."
+        vi: "Baseline: đặt `spark.sql.adaptive.skewJoin.enabled=false` (mặc định là true), kiểm tra plan dùng sort-merge join, chạy join và ghi lại phân phối thời gian task của stage."
+      - en: "Fix 1: set the property back to true, then turn it off again for the other two. Fix 2: salt the hot key. Fix 3: handle the hot key in a separate broadcast join."
+        vi: "Cách 1: đặt lại property thành true, sau đó tắt lại cho hai cách còn lại. Cách 2: salting key nóng. Cách 3: xử lý key nóng bằng broadcast join riêng."
       - en: Compare runtime, shuffle bytes and result equality for all variants.
         vi: So sánh thời gian chạy, byte shuffle và kết quả giống nhau cho mọi biến thể.
     expected:
@@ -263,6 +263,9 @@ slides:
     n:
       en: Look for learners who verify equality of outputs; a faster wrong answer is a failure.
       vi: Tìm những người học kiểm chứng kết quả giống nhau; câu trả lời nhanh hơn nhưng sai là thất bại.
+    refs:
+      - [Spark skew join optimization, https://spark.apache.org/docs/latest/sql-performance-tuning.html#optimizing-skew-join]
+    checked: {on: "2026-12-25", applies: "Spark 3.2–4.3"}
   - id: spark-lifecycle-from-dataframe-to-executors
     k: lifecycle
     mod: [internals]

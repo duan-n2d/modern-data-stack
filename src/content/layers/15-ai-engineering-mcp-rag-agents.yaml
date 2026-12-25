@@ -386,7 +386,7 @@ slides:
               - en: Shared text between neighbours
                 vi: Phần văn bản chung giữa chunk liền kề
               - en: Prevents cutting an answer in half; adds storage
-                vi: Tránh cắt ??i câu trả lời; tốn thêm lưu trữ
+                vi: Tránh cắt đôi câu trả lời; tốn thêm lưu trữ
             - - en: Embedding model and dimension
                 vi: Embedding model và số chiều
               - en: Vector length, for example 768 or 1536

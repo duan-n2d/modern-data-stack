@@ -37,8 +37,8 @@ slides:
           vi: Ingestion, luân chuyển và streaming
         - en: "Layers 2, 18, 23 and appendix: ETL/ELT/ETLT, CDC, batch/streaming, backfills, idempotency, snapshots and Kafka/Flink."
           vi: "Layer 2, 18, 23 và phụ lục: ETL/ELT/ETLT, CDC, batch/streaming, backfill, idempotency, snapshot và Kafka/Flink."
-        - en: Schema Registry compatibility, source-delete reconciliation, and a full schema-drift recovery runbook need a practical end-to-end case; Hadoop/MapReduce are legacy context only.
-          vi: Tương thích Schema Registry, đối soát xóa ở nguồn và runbook phục hồi schema drift cần một ca thực hành đầu-cuối; Hadoop/MapReduce hiện chỉ là bối cảnh legacy.
+        - en: Source deletes are now practised in lab 1. Schema Registry compatibility and a full schema-drift recovery runbook still need a practical case; Hadoop/MapReduce are legacy context only.
+          vi: Việc xóa ở nguồn nay được thực hành trong lab 1. Tương thích Schema Registry và runbook phục hồi schema drift vẫn cần một ca thực hành; Hadoop/MapReduce hiện chỉ là bối cảnh legacy.
       - - en: Transformation and orchestration
           vi: Biến đổi và điều phối
         - en: "Layers 1, 4, 5, 23 and appendix: SQL/dbt/SQLMesh, Airflow/Dagster/Kestra, software-defined assets, functional and declarative patterns."
@@ -67,8 +67,8 @@ slides:
           vi: Hiệu năng và hệ thống phân tán
         - en: "Layers 3, 18, 19, 20, 22 and appendix: ACID, CAP, query plans, push-downs, reliability, FinOps and engine internals."
           vi: "Layer 3, 18, 19, 20, 22 và phụ lục: ACID, CAP, query plan, push-down, độ tin cậy, FinOps và nội bộ engine."
-        - en: Connect materialized views, full scans, CTE behavior and workload tuning into one diagnostic path with measured examples.
-          vi: Cần nối materialized view, full table scan, hành vi CTE và tuning workload thành một quy trình chẩn đoán có số đo.
+        - en: Lab 5 measures bytes read before and after a layout change. Materialized views, CTE behavior and workload tuning still need measured examples.
+          vi: Lab 5 đo số byte đọc trước và sau khi đổi layout. Materialized view, hành vi CTE và tuning workload vẫn cần ví dụ có số đo.
       - - en: Career and community
           vi: Nghề nghiệp và cộng đồng
         - en: "Layers 14, 21 and closing: senior expectations, role comparison, learning path, books, podcasts and open-source projects."

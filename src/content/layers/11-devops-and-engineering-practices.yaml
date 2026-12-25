@@ -188,7 +188,8 @@ slides:
                 DBT_SCHEMA: ci_pr_${{ github.event.number }}
                 SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
                 SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_CI_USER }}
-                SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_CI_PASSWORD }}
+                SNOWFLAKE_PRIVATE_KEY: ${{ secrets.SNOWFLAKE_CI_PRIVATE_KEY }}
+                SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: ${{ secrets.SNOWFLAKE_CI_PRIVATE_KEY_PASSPHRASE }}
               steps:
                 - uses: actions/checkout@v4
 
@@ -215,10 +216,11 @@ slides:
                   run: dbt deps --project-dir dbt
 
                 - name: Build modified models and their children
+                  # absolute path: dbt v1 resolves a relative --state against --project-dir
                   run: >
                     dbt build --project-dir dbt
                     --select state:modified+
-                    --defer --state ./prod-artifacts
+                    --defer --state "$GITHUB_WORKSPACE/prod-artifacts"
 
                 - name: Drop CI schema
                   if: always()
@@ -240,8 +242,8 @@ slides:
           vi: Không có key sống lâu
         tag: senior
         p:
-          en: OIDC lets the workflow assume a cloud role without stored cloud credentials. Warehouse credentials should be scoped to a CI role.
-          vi: OIDC cho phép workflow assume một cloud role mà không cần lưu cloud credential. Credential warehouse nên được giới hạn cho một CI role.
+          en: OIDC lets the workflow assume a cloud role without stored cloud credentials. Snowflake is ending password sign-in for service users, so give the CI user an encrypted key pair that you rotate or, better, workload identity federation, which stores no key. Scope the user to a CI role.
+          vi: OIDC cho phép workflow assume một cloud role mà không cần lưu cloud credential. Snowflake đang chấm dứt đăng nhập bằng mật khẩu cho service user, nên hãy cấp cho CI user một key pair có mã hóa và được xoay vòng hoặc, tốt hơn, dùng workload identity federation để không phải lưu key. Giới hạn user này trong một CI role.
       - h:
           en: Cleanup always runs
           vi: Cleanup luôn chạy
@@ -249,8 +251,13 @@ slides:
           en: "`if: always()` drops the schema even when the build fails. `drop_ci_schema` is a macro in your project."
           vi: "`if: always()` drop schema ngay cả khi build lỗi. `drop_ci_schema` là một macro trong project của bạn."
     n:
-      en: "Walk through in order: trigger and concurrency, permissions, lint, fetch production state, Slim CI build, cleanup. The secret names and bucket are placeholders. The same structure works in GitLab CI."
-      vi: "Đi qua theo thứ tự: trigger và concurrency, permission, lint, lấy state production, build Slim CI, cleanup. Tên secret và bucket chỉ là placeholder. Cấu trúc tương tự dùng được trong GitLab CI."
+      en: "Walk through in order: trigger and concurrency, permissions, lint, fetch production state, Slim CI build, cleanup. The secret names and bucket are placeholders. In profiles.yml, read the two key variables with `env_var()` as `private_key` and `private_key_passphrase`; the Snowflake user is TYPE = SERVICE. For workload identity with the GitHub OIDC token, set `authenticator: workload_identity` in dbt Core 1.12 or later, or `method: workload_identity` in dbt v2. The same structure works in GitLab CI."
+      vi: "Đi qua theo thứ tự: trigger và concurrency, permission, lint, lấy state production, build Slim CI, cleanup. Tên secret và bucket chỉ là placeholder. Trong profiles.yml, đọc hai biến key bằng `env_var()` vào `private_key` và `private_key_passphrase`; user Snowflake có TYPE = SERVICE. Để dùng workload identity với GitHub OIDC token, đặt `authenticator: workload_identity` trong dbt Core 1.12 trở lên, hoặc `method: workload_identity` trong dbt v2. Cấu trúc tương tự dùng được trong GitLab CI."
+    refs:
+      - [dbt state selection, https://docs.getdbt.com/reference/node-selection/configure-state]
+      - [dbt Snowflake setup, https://docs.getdbt.com/docs/local/connect-data-platform/snowflake-setup]
+      - [Snowflake password deprecation, https://docs.snowflake.com/en/user-guide/security-mfa-rollout]
+    checked: {on: "2026-12-25", applies: "dbt 1.12, dbt 2.0"}
   - id: deep-dive-infrastructure-as-code-and-local-quality-gates
     k: code
     t:
@@ -305,6 +312,7 @@ slides:
               rev: 3.2.5            # pin a release you have tested
               hooks:
                 - id: sqlfluff-lint
+                  files: ^dbt/models/   # the same scope as in CI
             - repo: https://github.com/pre-commit/pre-commit-hooks
               rev: v5.0.0
               hooks:
@@ -315,9 +323,14 @@ slides:
         title: .sqlfluff
         code: |-
           [sqlfluff]
+          templater = jinja
           dialect = snowflake
           max_line_length = 120
           exclude_rules = ambiguous.column_count
+
+          [sqlfluff:templater:jinja]
+          # relative to this file; without it, lint does not know your macros and fails
+          load_macros_from_path = dbt/macros
 
           [sqlfluff:rules:capitalisation.keywords]
           capitalisation_policy = lower
@@ -347,8 +360,12 @@ slides:
           en: Use budgets and alerts, labels for cost attribution, and expiry on scratch resources.
           vi: Dùng budget và alert, label để phân bổ chi phí, và đặt thời hạn hết hạn cho tài nguyên tạm.
     n:
-      en: "Infrastructure as code gives you review, history and repeatability for things that used to be console clicks. The pre-commit and SQLFluff files give a fast local loop. Provider and hook versions are examples: pin whatever you have tested."
-      vi: "Infrastructure as code mang lại review, lịch sử và khả năng lặp lại cho những việc trước đây là click trên console. File pre-commit và SQLFluff tạo vòng lặp local nhanh. Phiên bản provider và hook chỉ là ví dụ: hãy pin phiên bản bạn đã test."
+      en: "Infrastructure as code gives you review, history and repeatability for things that used to be console clicks. The pre-commit and SQLFluff files give a fast local loop. dbt v2 also ships its own linter, `dbt lint`. Provider and hook versions are examples: pin whatever you have tested."
+      vi: "Infrastructure as code mang lại review, lịch sử và khả năng lặp lại cho những việc trước đây là click trên console. File pre-commit và SQLFluff tạo vòng lặp local nhanh. dbt v2 cũng có sẵn linter riêng là `dbt lint`. Phiên bản provider và hook chỉ là ví dụ: hãy pin phiên bản bạn đã test."
+    refs:
+      - [SQLFluff Jinja templater, https://docs.sqlfluff.com/en/stable/configuration/templating/jinja.html]
+      - [dbt lint, https://docs.getdbt.com/reference/commands/lint]
+    checked: {on: "2026-12-25", applies: "SQLFluff 3.2, SQLFluff 4.6"}
   - id: design-patterns-and-best-practices
     k: cards
     t:

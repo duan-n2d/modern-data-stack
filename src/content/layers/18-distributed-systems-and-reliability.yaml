@@ -54,7 +54,7 @@ slides:
           vi: Đồng hồ lệch, sự kiện đến muộn và sai thứ tự. Dùng event time, watermark và offset đơn điệu.
     n:
       en: This layer is the one that explains why a pipeline duplicated rows after a retry, or why a consumer processed an event twice after a rebalance.
-      vi: Lớp này giải thích vì sao pipeline nhân ??i dòng sau retry, hoặc vì sao consumer xử lý một sự kiện hai lần sau rebalance.
+      vi: Lớp này giải thích vì sao pipeline nhân đôi dòng sau retry, hoặc vì sao consumer xử lý một sự kiện hai lần sau rebalance.
   - id: cap-and-consistency-in-the-data-stack
     k: table
     t:

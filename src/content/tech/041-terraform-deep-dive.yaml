@@ -42,9 +42,9 @@ slides:
         title: versions.tf
         code: |-
           terraform {
-            required_version = ">= 1.10, < 2.0"
+            required_version = ">= 1.11, < 2.0"   # S3 native locking is GA from 1.11
             required_providers {
-              aws = { source = "hashicorp/aws", version = "~> 5.0" }
+              aws = { source = "hashicorp/aws", version = "~> 6.0" }
             }
             backend "s3" {
               bucket = "company-tf-state"
@@ -58,6 +58,11 @@ slides:
     points:
       - {h: {en: Separate environments deliberately, vi: Tách environment có chủ đích}, p: {en: "Use isolated state and credentials per environment; workspaces alone do not provide a security boundary.", vi: "Dùng state và credential tách riêng theo environment; workspace một mình không tạo security boundary."}}
     n: {en: "Backend capabilities vary by version and provider. Verify locking and recovery behavior in a non-production state before adoption.", vi: "Backend capability thay đổi theo version và provider. Verify locking và recovery trên state non-production trước khi áp dụng."}
+    refs:
+      - [AWS provider 6 upgrade guide, https://registry.terraform.io/providers/hashicorp/aws/latest/docs/guides/version-6-upgrade]
+      - [Terraform S3 backend, https://developer.hashicorp.com/terraform/language/backend/s3]
+      - [Terraform 1.11 changelog, https://github.com/hashicorp/terraform/blob/v1.11/CHANGELOG.md]
+    checked: {on: "2026-12-25", applies: "Terraform 1.11+, AWS provider 6.x"}
   - id: implementation-module-and-safe-refactor
     k: code
     mod: [implementation]

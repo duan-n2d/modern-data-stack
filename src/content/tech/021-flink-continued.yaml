@@ -26,15 +26,25 @@ slides:
       - lang: java
         title: checkpoint_config.java
         code: |-
+          Configuration conf = new Configuration();
+          conf.set(CheckpointingOptions.CHECKPOINT_STORAGE, "filesystem");
+          conf.set(CheckpointingOptions.CHECKPOINTS_DIRECTORY,
+              "s3://lake/checkpoints/orders");
+          env.configure(conf);
+
           env.enableCheckpointing(60_000);
-          env.getCheckpointConfig().setCheckpointTimeout(45_000);
+          env.getCheckpointConfig().setCheckpointTimeout(600_000);
           env.getCheckpointConfig().setMinPauseBetweenCheckpoints(10_000);
-          env.getCheckpointConfig().setCheckpointStorage("s3://lake/checkpoints/orders");
-          env.getCheckpointConfig().setExternalizedCheckpointCleanup(
-              ExternalizedCheckpointCleanup.RETAIN_ON_CANCELLATION);
+          env.getCheckpointConfig().setTolerableCheckpointFailureNumber(2);
+          env.getCheckpointConfig().setExternalizedCheckpointRetention(
+              ExternalizedCheckpointRetention.RETAIN_ON_CANCELLATION);
     points:
-      - {h: {en: Align interval and timeout, vi: Căn chỉnh interval và timeout}, p: {en: "A checkpoint that cannot finish before the next one is operational noise and increases state-store pressure.", vi: "Checkpoint không xong trước lần tiếp theo là noise vận hành và làm tăng áp lực state store."}}
+      - {h: {en: Align interval and timeout, vi: Căn chỉnh interval và timeout}, p: {en: "Flink does not overlap checkpoints by default, so a slow one delays the next. Set the timeout well above the normal duration and allow a few failures: by default a single expired checkpoint restarts the job.", vi: "Mặc định Flink không chạy chồng checkpoint, nên một checkpoint chậm sẽ làm trễ lần sau. Đặt timeout cao hơn hẳn thời gian bình thường và cho phép vài lần lỗi: mặc định chỉ một checkpoint quá hạn là job restart."}}
     n: {en: "Test restore from a retained checkpoint after a code upgrade and a rescale; recovery is part of the deployment contract.", vi: "Test restore từ checkpoint được giữ sau upgrade code và rescale; recovery là phần của deployment contract."}
+    refs:
+      - [Flink checkpointing, https://nightlies.apache.org/flink/flink-docs-stable/docs/dev/datastream/fault-tolerance/checkpointing/]
+      - [Flink 2.0 release notes, https://nightlies.apache.org/flink/flink-docs-stable/release-notes/flink-2.0/]
+    checked: {on: "2026-12-25", applies: "Flink 2.3–2.4"}
   - id: flink-implementation-idempotent-sink
     k: code
     mod: [implementation]
@@ -44,14 +54,25 @@ slides:
       - lang: java
         title: sink_contract.java
         code: |-
-          stream.keyBy(Order::id)
-              .process(new DeduplicateByEventId())
-              .sinkTo(icebergSink)
-              .setParallelism(8);
-          // sink must commit by checkpoint and tolerate replay
+          DataStream<Order> deduplicated = stream
+              .keyBy(Order::id)
+              .process(new DeduplicateByEventId());
+
+          // OrderToRowData: your MapFunction<Order, RowData>
+          // rowDataType: TypeInformation<RowData> of the table's row type
+          IcebergSink.builderFor(deduplicated, new OrderToRowData(), rowDataType)
+              .tableLoader(tableLoader)
+              .uidSuffix("orders")
+              .writeParallelism(8)
+              .append();
+          // commits only when a checkpoint completes, so a replay is safe
     points:
       - {h: {en: Define the replay key, vi: Định nghĩa replay key}, p: {en: "Persist event_id or transaction_id so a recovered task can recognize a previously prepared output.", vi: "Lưu event_id hoặc transaction_id để task recovery nhận ra output đã prepare trước đó."}}
     n: {en: "Inject a failure after prepare and before commit; verify that restart does not duplicate business output.", vi: "Chèn lỗi sau prepare và trước commit; xác minh restart không lặp business output."}
+    refs:
+      - [Iceberg Flink writes, https://iceberg.apache.org/docs/latest/flink-writes/]
+      - [IcebergSink Javadoc, https://iceberg.apache.org/javadoc/1.12.0/org/apache/iceberg/flink/sink/IcebergSink.html]
+    checked: {on: "2026-12-25", applies: "Iceberg 1.12, Flink 2.3"}
   - id: flink-operations-backpressure-and-recovery
     k: table
     mod: [operations]

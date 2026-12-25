@@ -51,7 +51,7 @@ slides:
         tag: must
         p:
           en: Re-running history by date range, safely, without duplicating data.
-          vi: Chạy lại lịch sử theo khoảng ngày, an toàn, không nhân ??i dữ liệu.
+          vi: Chạy lại lịch sử theo khoảng ngày, an toàn, không nhân đôi dữ liệu.
     n:
       en: The one conceptual fork in this layer is task-based versus asset-based orchestration. Everything else (retries, sensors, backfills) is shared.
       vi: Điểm rẽ nhánh khái niệm duy nhất ở tầng này là điều phối hướng task so với hướng asset. Mọi thứ còn lại (retry, sensor, backfill) đều dùng chung.
@@ -129,9 +129,10 @@ slides:
           vi: Hệ sinh thái non trẻ hơn Airflow; ít kỹ năng sẵn có trong nội bộ
         - en: Open source plus enterprise edition
           vi: Mã nguồn mở cộng với bản enterprise
-      - - dbt Cloud jobs
-        - en: Scheduler inside dbt platform
-          vi: Scheduler nằm trong nền tảng dbt
+      - - en: dbt platform jobs (formerly dbt Cloud)
+          vi: dbt platform jobs (trước đây là dbt Cloud)
+        - en: Scheduler inside the dbt platform
+          vi: Scheduler nằm trong dbt platform
         - en: Teams that only need to run dbt on a schedule
           vi: Team chỉ cần chạy dbt theo lịch
         - en: Zero extra infrastructure; knows dbt state
@@ -140,7 +141,8 @@ slides:
           vi: Chỉ điều phối dbt; logic liên công cụ hạn chế
         - en: Plan/seat-based
           vi: Tính theo gói/seat
-      - - Databricks Workflows
+      - - en: Databricks Lakeflow Jobs (formerly Databricks Jobs / Workflows)
+          vi: Databricks Lakeflow Jobs (trước đây là Databricks Jobs / Workflows)
         - en: Platform-native jobs
           vi: Job gốc của nền tảng
         - en: Teams already on Databricks
@@ -151,7 +153,8 @@ slides:
           vi: Gắn chặt với Databricks
         - en: Included with Databricks compute (DBUs)
           vi: Đã gồm trong compute của Databricks (DBU)
-      - - Cloud Composer
+      - - en: Managed Service for Apache Airflow (formerly Cloud Composer)
+          vi: Managed Service for Apache Airflow (trước đây là Cloud Composer)
         - en: Managed Airflow on GCP
           vi: Airflow managed trên GCP
         - en: GCP teams that want Airflow without running it
@@ -166,8 +169,13 @@ slides:
       en: The orchestrator is the hardest tool to change later. Pick for your team’s skills and the scale you will reach in two years.
       vi: Orchestrator là công cụ khó đổi nhất về sau. Hãy chọn theo kỹ năng của team và quy mô bạn sẽ đạt tới trong hai năm.
     n:
-      en: Airflow is the incumbent; Dagster and Prefect are modern challengers; dbt Cloud jobs and Databricks Workflows are “good enough” if you live inside one platform.
-      vi: Airflow là lựa chọn đương nhiệm; Dagster và Prefect là các đối thủ hiện đại; dbt Cloud jobs và Databricks Workflows là “đủ tốt” nếu bạn làm việc trọn trong một nền tảng.
+      en: Airflow is the incumbent. Dagster and Prefect are the modern challengers; Prefect announced in July 2026 that it is acquiring Dagster Labs, and both products continue. dbt platform jobs and Databricks Lakeflow Jobs are “good enough” if you live inside one platform.
+      vi: Airflow là lựa chọn đương nhiệm. Dagster và Prefect là các đối thủ hiện đại; tháng 7/2026, Prefect thông báo sẽ mua lại Dagster Labs, và cả hai sản phẩm vẫn tiếp tục được phát triển. dbt platform jobs và Databricks Lakeflow Jobs là “đủ tốt” nếu bạn làm việc trọn trong một nền tảng.
+    refs:
+      - [Prefect is acquiring Dagster, https://dagster.io/blog/prefect-is-acquiring-dagster]
+      - [Databricks release notes June 2025, https://docs.databricks.com/aws/en/release-notes/product/2025/june]
+      - [Managed Service for Apache Airflow, https://cloud.google.com/products/managed-service-for-apache-airflow]
+    checked: {on: "2026-12-25"}
   - id: deep-dive-a-production-minded-airflow-dag
     k: code
     t:
@@ -178,13 +186,13 @@ slides:
       vi: Retry với backoff, chỉ một run active, extract idempotent keyed theo logical date, và một bước kiểm tra dữ liệu trước khi dbt build.
     blocks:
       - lang: python
-        title: dags/daily_shop_pipeline.py (Airflow 2.x import paths)
+        title: dags/daily_shop_pipeline.py (Airflow 3.2+)
         code: |-
           from datetime import timedelta
 
           import pendulum
-          from airflow.decorators import dag, task
-          from airflow.operators.bash import BashOperator
+          from airflow.providers.standard.operators.bash import BashOperator
+          from airflow.sdk import CronDataIntervalTimetable, dag, task
 
 
           def notify_failure(context):
@@ -204,7 +212,7 @@ slides:
 
           @dag(
               dag_id="daily_shop_pipeline",
-              schedule="0 3 * * *",
+              schedule=CronDataIntervalTimetable("0 3 * * *", timezone="UTC"),  # scheduled runs: ds = the previous day
               start_date=pendulum.datetime(2026, 1, 1, tz="UTC"),
               catchup=False,
               max_active_runs=1,
@@ -241,7 +249,7 @@ slides:
           vi: Task idempotent
         p:
           en: Output keyed by the logical date means a retry or backfill overwrites rather than duplicates.
-          vi: Output keyed theo logical date nghĩa là retry hoặc backfill sẽ ghi đè thay vì nhân ??i.
+          vi: Output keyed theo logical date nghĩa là retry hoặc backfill sẽ ghi đè thay vì nhân đôi.
       - h: "`catchup=False`"
         p:
           en: Decide backfills deliberately. Automatic catch-up on a new DAG can launch hundreds of runs.
@@ -253,15 +261,20 @@ slides:
           en: A cheap row-count check prevents building models on an empty load.
           vi: Một bước kiểm tra row-count rẻ tiền giúp tránh build model trên một lần load rỗng.
       - h:
-          en: SLAs
-          vi: SLA
+          en: Deadlines (formerly SLAs)
+          vi: Deadline (trước đây là SLA)
         tag: senior
         p:
-          en: Airflow’s task SLA feature changed across major versions. Check your version, and consider monitoring freshness on the data itself.
-          vi: Tính năng task SLA của Airflow đã thay đổi giữa các phiên bản major. Hãy kiểm tra phiên bản của bạn, và cân nhắc giám sát freshness ngay trên dữ liệu.
+          en: Airflow 3.0 removed the `sla` parameter. Since 3.1, Deadline Alerts (still experimental) replace it. Also monitor freshness on the data itself.
+          vi: Airflow 3.0 đã bỏ tham số `sla`. Từ 3.1, Deadline Alerts (vẫn là tính năng thử nghiệm) thay thế nó. Hãy giám sát cả freshness ngay trên dữ liệu.
     n:
-      en: "Walk the file top to bottom: default retries and a failure callback, a DAG with one active run, and three tasks. Emphasize that the extract path includes the logical date, which is what makes re-runs safe. Airflow 3 moves some imports to airflow.sdk and a standard provider; the structure is unchanged."
-      vi: "Đi qua file từ trên xuống dưới: retry mặc định và failure callback, một DAG với một run active, và ba task. Nhấn mạnh rằng đường dẫn extract có chứa logical date, chính điều đó làm cho việc chạy lại an toàn. Airflow 3 chuyển một số import sang airflow.sdk và một standard provider; cấu trúc không đổi."
+      en: "Walk the file top to bottom: default retries and a failure callback, a DAG with one active run, and three tasks. Emphasize that the extract path includes the logical date, which is what makes re-runs safe. Airflow 3 moved these imports to airflow.sdk and the standard provider, and also changed what ds means for plain cron strings: by default it is the run date, not the previous day. The explicit timetable keeps the previous-day meaning. For a deadline, set `deadline=DeadlineAlert(reference=DeadlineReference.DAGRUN_QUEUED_AT, interval=timedelta(hours=2), callback=AsyncCallback(...))` on the DAG. Be careful with `DAGRUN_LOGICAL_DATE`: with a data-interval schedule the logical date is one day earlier. For a manual run, pass the day yourself: `airflow dags trigger --logical-date 2026-10-01 daily_shop_pipeline`. Without it there is no ds."
+      vi: "Đi qua file từ trên xuống dưới: retry mặc định và failure callback, một DAG với một run active, và ba task. Nhấn mạnh rằng đường dẫn extract có chứa logical date, chính điều đó làm cho việc chạy lại an toàn. Airflow 3 đã chuyển các import này sang airflow.sdk và standard provider, đồng thời đổi ý nghĩa của ds với chuỗi cron thuần: mặc định ds là ngày chạy, không phải ngày hôm trước. Timetable khai báo tường minh giữ lại ý nghĩa ngày hôm trước. Để đặt deadline, khai báo `deadline=DeadlineAlert(reference=DeadlineReference.DAGRUN_QUEUED_AT, interval=timedelta(hours=2), callback=AsyncCallback(...))` trên DAG. Cẩn thận với `DAGRUN_LOGICAL_DATE`: với lịch theo data interval, logical date sớm hơn một ngày. Khi chạy thủ công, hãy tự truyền ngày: `airflow dags trigger --logical-date 2026-10-01 daily_shop_pipeline`. Nếu không sẽ không có ds."
+    refs:
+      - [Airflow timetables, https://airflow.apache.org/docs/apache-airflow/stable/authoring-and-scheduling/timetable.html]
+      - [Upgrading to Airflow 3, https://airflow.apache.org/docs/apache-airflow/stable/installation/upgrading_to_airflow3.html]
+      - [Deadline Alerts, https://airflow.apache.org/docs/apache-airflow/stable/howto/deadline-alerts.html]
+    checked: {on: "2026-12-25", applies: "Airflow 3.2–3.4"}
   - id: deep-dive-asset-based-orchestration-in-dagster
     k: code
     t:
@@ -382,8 +395,8 @@ slides:
           en: Business logic inside DAG files.
           vi: Business logic nằm trong file DAG.
         why:
-          en: Hard to test and slows scheduler parsing.
-          vi: Khó test và làm chậm việc parse của scheduler.
+          en: Hard to test and slows DAG parsing.
+          vi: Khó test và làm chậm việc parse DAG.
         fix:
           en: Keep DAG files thin; put logic in packages or dbt.
           vi: Giữ file DAG mỏng; đặt logic vào package hoặc dbt.

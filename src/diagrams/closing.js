@@ -25,7 +25,7 @@ function batchArchSVG(){
   return archSVG(
    [L('SaaS APIs|operational DBs|event tracking','API SaaS|database vận hành|theo dõi sự kiện'),
     L('Airbyte or Fivetran|Python (dlt) for APIs|files into object storage','Airbyte hoặc Fivetran|Python (dlt) cho API|file vào object storage'),
-    L('S3 or MinIO raw|Iceberg tables|(bronze)','S3 hoặc MinIO thô|bảng Iceberg|(bronze)'),
+    L('raw files on S3|Iceberg tables|(bronze)','file thô trên S3|bảng Iceberg|(bronze)'),
     L('dbt on Spark or Trino|staging, intermediate,|marts','dbt trên Spark hoặc Trino|staging, intermediate,|mart'),
     L('Semantic layer|metrics and|access policies','Semantic layer|metric và|chính sách truy cập'),
     L('BI, notebooks|reverse ETL','BI, notebook|reverse ETL')],
@@ -46,7 +46,7 @@ function streamArchSVG(){
            [L('Trino and BI','Trino và BI'), L('SQL, dashboards,|APIs','SQL, dashboard,|API')]];
   var s = '';
   b.forEach(function(x, i){ s += bx(X[i], Y, W, H, x[0], x[1], i === 2 ? '#0891B2' : '#7C3AED'); if(i < 5) s += arrow(X[i] + W + 2, Y + H / 2, X[i + 1] - 3, Y + H / 2); });
-  s += bx(520, 200, 140, 70, L('Checkpoint store','Kho checkpoint'), L('S3 / MinIO','S3 / MinIO'), '#475569') + arrow(590, 198, 590, 152);
+  s += bx(520, 200, 140, 70, L('Checkpoint store','Kho checkpoint'), L('object storage','object storage'), '#475569') + arrow(590, 198, 590, 152);
   s += bx(690, 200, 310, 70, L('Object storage','Object storage'), L('Parquet data files + Iceberg metadata','file dữ liệu Parquet + metadata Iceberg'), '#475569') + arrow(760, 152, 760, 198);
   s += '<path class="ln dash" d="M420 152V230H182V152" marker-end="url(#arr)"/>' + txt(300, 224, L('replay from offsets','phát lại từ offset'), 'sm', 'middle');
   s += '<rect class="bx2" x="10" y="296" width="990" height="40" rx="8"/>' + txt(505, 321, L('Observability: consumer lag, checkpoint duration, watermark delay, commit failures  ·  Security: TLS, ACLs, private networking','Giám sát: consumer lag, thời lượng checkpoint, độ trễ watermark  ·  Bảo mật: TLS, ACL'), 'b', 'middle');

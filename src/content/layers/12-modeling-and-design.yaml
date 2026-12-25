@@ -249,7 +249,7 @@ slides:
           vi: Append cho event bất biến, merge cho update, partition overwrite cho fact lớn chia theo thời gian. Chọn theo cách dữ liệu thay đổi và mức độ đến muộn.
     n:
       en: "The two statements are standard Type 2 logic: first expire the old row, then insert the new current one. The same pattern appears inside dbt snapshots. Note the null-safe comparison, which is a common bug source. Syntax varies slightly between warehouses."
-      vi: "Hai câu lệnh là logic Type 2 chuẩn: trước tiên expire dòng cũ, sau đó insert dòng current mới. Cùng pattern này xuất hiện bên trong dbt snapshot. Lưu ý phép so sánh null-safe, một nguồn bug phổ biến. Cú pháp khác nhau ??i chút giữa các warehouse."
+      vi: "Hai câu lệnh là logic Type 2 chuẩn: trước tiên expire dòng cũ, sau đó insert dòng current mới. Cùng pattern này xuất hiện bên trong dbt snapshot. Lưu ý phép so sánh null-safe, một nguồn bug phổ biến. Cú pháp khác nhau đôi chút giữa các warehouse."
   - id: data-vault-1-0-vs-2-0-sequence-vs-hash-keys
     k: table
     t:
@@ -357,7 +357,7 @@ slides:
           vi: Cần hỗ trợ platform; rủi ro metric không nhất quán nếu thiếu semantic layer
     cap:
       en: "Default for most analytics teams: medallion-style layers with Kimball-style marts. Reach for Data Vault or mesh when scale and organization demand it."
-      vi: "Mặc định cho hầu hết analytics team: lớp kiểu medallion với marts kiểu Kimball. Chỉ dùng Data Vault hoặc mesh khi quy mô và tổ chức ??i hỏi."
+      vi: "Mặc định cho hầu hết analytics team: lớp kiểu medallion với marts kiểu Kimball. Chỉ dùng Data Vault hoặc mesh khi quy mô và tổ chức đòi hỏi."
     n:
       en: Give the default first, then the conditions that change it. A senior engineer can justify a deviation from the default in terms of source volatility, audit needs and team size.
       vi: Đưa ra mặc định trước, rồi các điều kiện làm nó thay đổi. Một senior engineer có thể biện minh cho việc lệch khỏi mặc định dựa trên độ biến động của nguồn, nhu cầu audit và quy mô team.
@@ -372,7 +372,7 @@ slides:
           vi: Mô hình hóa mà không khai báo grain.
         why:
           en: Facts double-count and joins misbehave.
-          vi: Fact bị đếm ??i và join hoạt động sai.
+          vi: Fact bị đếm đôi và join hoạt động sai.
         fix:
           en: Write the grain sentence first and test uniqueness.
           vi: Viết câu grain trước và test tính duy nhất.

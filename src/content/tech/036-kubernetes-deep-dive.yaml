@@ -59,6 +59,9 @@ slides:
           kind: Deployment
           metadata: {name: worker}
           spec:
+            replicas: 3
+            minReadySeconds: 10
+            progressDeadlineSeconds: 300   # reports a failed rollout; run kubectl rollout undo yourself
             selector: {matchLabels: {app: worker}}
             strategy:
               rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
@@ -69,12 +72,20 @@ slides:
                 containers:
                   - name: worker
                     image: example/worker:2.1.0
+                    readinessProbe:        # the worker creates this file once it can take work
+                      exec: {command: ["/bin/sh", "-c", "test -f /tmp/ready"]}
+                      periodSeconds: 5
+                      failureThreshold: 3
                     lifecycle:
                       preStop:
                         exec: {command: ["/bin/sh", "-c", "sleep 10"]}
     points:
       - {h: {en: Match termination to application behavior, vi: Căn termination theo hành vi app}, p: {en: "The process must stop accepting work, finish or checkpoint in-flight tasks and exit before the grace period.", vi: "Process phải dừng nhận work, hoàn tất hoặc checkpoint task đang chạy và thoát trước grace period."}}
     n: {en: "Practice rollback using a failed readiness signal and verify old replicas remain available throughout the rollout.", vi: "Thực hành rollback khi readiness fail và xác minh replica cũ vẫn sẵn sàng suốt rollout."}
+    refs:
+      - [Kubernetes probes, https://kubernetes.io/docs/concepts/workloads/pods/probes/]
+      - [Kubernetes Deployments, https://kubernetes.io/docs/concepts/workloads/controllers/deployment/]
+    checked: {on: "2026-12-25"}
   - id: operations-capacity-and-disruption
     k: table
     mod: [operations]
@@ -87,8 +98,11 @@ slides:
         - {en: "Fix the unsatisfied constraint or add capacity in the correct pool.", vi: "Sửa constraint không được đáp ứng hoặc thêm capacity đúng pool."}
       - - {en: Evictions, vi: Eviction}
         - {en: "Node pressure, ephemeral storage and memory working set.", vi: "Áp lực node, ephemeral storage và memory working set."}
-        - {en: "Correct requests and capacity; protect critical pods with disruption budgets.", vi: "Sua request va capacity; bao ve pod critical bang disruption budget."}
-    n: {en: "Review events with metrics and deployment history; a PDB constrains voluntary disruption but does not create capacity.", vi: "Review event cung metric va deployment history; PDB gioi han disruption tu nguyen nhung khong tao capacity."}
+        - {en: "Set memory and ephemeral-storage requests close to real usage, add capacity and give critical pods a PriorityClass. A disruption budget does not stop these evictions.", vi: "Đặt request memory và ephemeral storage sát mức dùng thực tế, thêm capacity và gán PriorityClass cho pod critical. Disruption budget không chặn được các eviction này."}
+    n: {en: "Review events with metrics and deployment history; a PDB constrains voluntary disruption such as drains, but does not stop node-pressure evictions or create capacity.", vi: "Review event cùng metric và lịch sử deployment; PDB giới hạn disruption tự nguyện như drain, nhưng không chặn eviction do node pressure và không tạo thêm capacity."}
+    refs:
+      - [Node-pressure eviction, https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/]
+    checked: {on: "2026-12-25"}
   - id: troubleshooting-networking-and-scheduling
     k: table
     mod: [troubleshooting]

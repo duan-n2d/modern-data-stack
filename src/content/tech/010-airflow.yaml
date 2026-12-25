@@ -104,12 +104,12 @@ slides:
               vi: Tiếp theo
           rows:
             - - scheduled
-              - en: Dependencies are met and the scheduler has decided the task should run
-                vi: Phụ thuộc đã thỏa và scheduler quyết định task nên chạy
+              - en: Dependencies are met; the task waits here while the pool or a concurrency limit is full
+                vi: Phụ thuộc đã thỏa; task chờ ở đây khi pool hoặc giới hạn concurrency đang đầy
               - queued
             - - queued
-              - en: Handed to the executor; waiting for a worker or pool slot
-                vi: Đã giao cho executor; chờ worker hoặc slot trong pool
+              - en: Pool slot taken and handed to the executor; waiting for a worker
+                vi: Đã chiếm slot trong pool và được giao cho executor; chờ worker
               - running
             - - running
               - en: A worker is executing the task
@@ -164,7 +164,7 @@ slides:
           title: concurrency_controls.py
           code: |-
             import pendulum
-            from airflow.decorators import dag, task
+            from airflow.sdk import dag, task
 
 
             @dag(
@@ -173,7 +173,7 @@ slides:
                 start_date=pendulum.datetime(2026, 1, 1, tz="UTC"),
                 catchup=False,
                 max_active_runs=1,    # one run at a time
-                max_active_tasks=8,   # tasks running in parallel within this DAG
+                max_active_tasks=8,   # tasks running in parallel within one DAG run
             )
             def warehouse_loads():
                 @task(pool="warehouse_pool", retries=3, retry_delay=pendulum.duration(minutes=5))
@@ -186,8 +186,12 @@ slides:
 
             warehouse_loads()
     n:
-      en: "The scheduler loop: parse DAGs, create runs, evaluate task dependencies, queue tasks, check on running ones. Pools, parallelism and max_active settings are the dials that prevent overload. Executor behaviour and some settings differ in Airflow 3, so check the docs."
-      vi: "Vòng lặp scheduler: parse DAG, tạo run, đánh giá phụ thuộc task, đưa task vào hàng đợi, kiểm tra task đang chạy. Pool, parallelism và các cấu hình max_active là các núm chặn quá tải. Hành vi executor và một số cấu hình khác ở Airflow 3, hãy xem tài liệu."
+      en: "The scheduler loop: create runs, evaluate task dependencies, queue tasks, check on running ones. Parsing is the DAG processor's job. Pools, parallelism and max_active settings are the dials that prevent overload. Executor behaviour and some settings differ in Airflow 3, so check the docs."
+      vi: "Vòng lặp scheduler: tạo run, đánh giá phụ thuộc task, đưa task vào hàng đợi, kiểm tra task đang chạy. Việc parse là của DAG processor. Pool, parallelism và các cấu hình max_active là các núm chặn quá tải. Hành vi executor và một số cấu hình khác ở Airflow 3, hãy xem tài liệu."
+    refs:
+      - [Airflow pools, https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/pools.html]
+      - [Upgrading to Airflow 3, https://airflow.apache.org/docs/apache-airflow/stable/installation/upgrading_to_airflow3.html]
+    checked: {on: "2026-12-25", applies: "Airflow 3.4"}
   - id: airflow-troubleshooting-symptoms-to-fixes
     k: table
     mod: [troubleshooting]
@@ -204,14 +208,22 @@ slides:
       - en: Fix
         vi: Cách sửa
     rows:
+      - - en: Tasks stuck in scheduled
+          vi: Task kẹt ở scheduled
+        - en: Pool full, or max_active_tasks or parallelism reached
+          vi: Pool đầy, hoặc đã chạm max_active_tasks hay parallelism
+        - en: Pool usage; DAG concurrency settings
+          vi: Mức dùng pool; cấu hình concurrency của DAG
+        - en: Raise the pool or limit, or spread the load
+          vi: Tăng pool hoặc giới hạn, hoặc giãn tải
       - - en: Tasks stuck in queued
           vi: Task kẹt ở queued
-        - en: Pool full, worker slots exhausted, executor not picking up
-          vi: Pool đầy, hết slot worker, executor không nhận việc
-        - en: Pool usage; worker and executor logs
-          vi: Mức dùng pool; log worker và executor
-        - en: Raise pool or parallelism; add workers; fix the executor connection
-          vi: Tăng pool hoặc parallelism; thêm worker; sửa kết nối executor
+        - en: No free worker, or the executor is not picking up work
+          vi: Không còn worker rảnh, hoặc executor không nhận việc
+        - en: Worker and executor logs
+          vi: Log worker và executor
+        - en: Add workers; fix the executor connection
+          vi: Thêm worker; sửa kết nối executor
       - - en: DAG missing from the UI
           vi: DAG không hiện trong UI
         - en: Import error or slow parsing
@@ -222,12 +234,12 @@ slides:
           vi: Sửa import; giữ code cấp cao nhẹ
       - - en: Scheduler lag or stalled runs
           vi: Scheduler trễ hoặc run bị đứng
-        - en: Heavy parsing, slow metadata database
-          vi: Parse nặng, metadata database chậm
+        - en: Slow metadata database
+          vi: Metadata database chậm
         - en: Scheduler heartbeat; database CPU and locks
           vi: Heartbeat scheduler; CPU và khóa của database
-        - en: Reduce DAG count and top-level work; tune and clean the database
-          vi: Giảm số DAG và việc cấp cao; tinh chỉnh và dọn database
+        - en: Reduce DAG count; tune and clean the database
+          vi: Giảm số DAG; tinh chỉnh và dọn database
       - - en: Task marked failed with no logs (zombie)
           vi: Task bị đánh dấu failed không có log (zombie)
         - en: Worker died or lost heartbeat
@@ -258,6 +270,9 @@ slides:
     n:
       en: "Most incidents trace back to one of three things: non-idempotent tasks, resource limits (pools and workers), or heavy DAG files."
       vi: "Phần lớn sự cố quy về một trong ba điều: task không idempotent, giới hạn tài nguyên (pool và worker), hoặc file DAG nặng."
+    refs:
+      - [Airflow pools, https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/pools.html]
+    checked: {on: "2026-12-25", applies: "Airflow 3.4"}
   - id: airflow-lab-a-resilient-backfillable-pipeline
     k: lab
     mod: [lab]
@@ -341,5 +356,8 @@ slides:
           vi: Thành công, retry hoặc thất bại được lưu và quyết định task phía sau.
         - "`airflow tasks states-for-dag-run`"
     n:
-      en: Commands shown are Airflow 2.x CLI names; verify them for your version.
-      vi: Các lệnh là tên CLI của Airflow 2.x; hãy xác minh theo phiên bản của bạn.
+      en: These commands work in Airflow 2 and 3.
+      vi: Các lệnh này chạy được trên cả Airflow 2 và 3.
+    refs:
+      - [Airflow CLI reference, https://airflow.apache.org/docs/apache-airflow/stable/cli-and-env-variables-ref.html]
+    checked: {on: "2026-12-25", applies: "Airflow 2.11, 3.4"}

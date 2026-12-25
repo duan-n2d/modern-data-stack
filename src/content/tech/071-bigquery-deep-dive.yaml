@@ -44,7 +44,7 @@ slides:
         title: table_layout.sql
         code: |-
           CREATE TABLE analytics.orders (
-            order_id INT64, customer_id INT64, order_date DATE, amount NUMERIC
+            order_id INT64, customer_id INT64, order_date DATE, amount NUMERIC, status STRING
           )
           PARTITION BY order_date
           CLUSTER BY customer_id
@@ -56,6 +56,9 @@ slides:
     points:
       - {h: {en: Bound accidental full scans, vi: Chặn full scan vô tình}, p: {en: "Required partition filters protect cost but callers need clear query contracts and partition predicates.", vi: "Partition filter bắt buộc bảo vệ chi phí nhưng caller cần query contract và predicate partition rõ ràng."}}
     n: {en: "Reservation and edition features vary; validate the current assignment, location and autoscaling policy for the project.", vi: "Tính năng reservation và edition thay đổi; validate assignment, location và autoscaling policy hiện tại của project."}
+    refs:
+      - [BigQuery partitioned tables, https://docs.cloud.google.com/bigquery/docs/creating-partitioned-tables]
+    checked: {on: "2026-12-25"}
   - id: implementation-incremental-merge-with-partition-pruning
     k: code
     mod: [implementation]
@@ -75,12 +78,17 @@ slides:
           ) S
           ON T.order_id = S.order_id
              AND T.order_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 30 DAY)
-          WHEN MATCHED THEN UPDATE SET amount = S.amount, status = S.status
-          WHEN NOT MATCHED THEN INSERT (order_id, order_date, amount, status)
-            VALUES (S.order_id, S.order_date, S.amount, S.status);
+          WHEN MATCHED THEN UPDATE SET
+            customer_id = S.customer_id, amount = S.amount, status = S.status
+          WHEN NOT MATCHED THEN INSERT (order_id, customer_id, order_date, amount, status)
+            VALUES (S.order_id, S.customer_id, S.order_date, S.amount, S.status);
     points:
       - {h: {en: Check target bounds, vi: Kiểm tra giới hạn target}, p: {en: "A target predicate that is too narrow can turn updates into duplicate inserts; validate key uniqueness after merge.", vi: "Predicate target quá hẹp có thể biến update thành insert trùng; validate uniqueness key sau merge."}}
     n: {en: "Test late updates beyond the lookback, deletes and an empty input; document a repair path for older changes.", vi: "Test update muộn quá lookback, delete và input rỗng; viết đường sửa cho change cũ hơn."}
+    refs:
+      - [BigQuery DML syntax, https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/dml-syntax]
+      - [BigQuery partitioned DML, https://docs.cloud.google.com/bigquery/docs/using-dml-with-partitioned-tables]
+    checked: {on: "2026-12-25"}
   - id: operations-jobs-reservations-and-freshness
     k: table
     mod: [operations]

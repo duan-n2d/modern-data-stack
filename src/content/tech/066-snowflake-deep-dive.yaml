@@ -15,8 +15,12 @@ slides:
       - - Governance
         - {en: "Roles, grants, masking policies and secure data sharing.", vi: "Role, grant, masking policy và chia sẻ data an toàn."}
     flow: [{en: "Authenticate and compile", vi: "Xác thực và compile"}, {en: "Schedule on a warehouse", vi: "Schedule trên warehouse"}, {en: "Read micro-partitions", vi: "Đọc micro-partition"}]
-    ops: [{en: "Separate warehouses by workload priority and use resource monitors for spend control.", vi: "Tach warehouse theo uu tien workload va dung resource monitor de kiem soat chi phi."}]
+    ops: [{en: "Separate warehouses by workload priority. Use resource monitors for warehouse spend and budgets for serverless and AI spend.", vi: "Tách warehouse theo mức ưu tiên của workload. Dùng resource monitor cho chi phí warehouse và budget cho chi phí serverless và AI."}]
     n: {en: "Warehouse isolation improves workload control but does not eliminate shared cloud-services limits or data contention patterns.", vi: "Cách ly warehouse tăng kiểm soát workload nhưng không loại bỏ giới hạn cloud services hoặc tranh chấp data."}
+    refs:
+      - [Snowflake resource monitors, https://docs.snowflake.com/en/user-guide/resource-monitors]
+      - [Snowflake budgets, https://docs.snowflake.com/en/user-guide/budgets]
+    checked: {on: "2026-12-25"}
   - id: internals-micro-partitions-pruning-and-caching
     k: table
     mod: [internals]

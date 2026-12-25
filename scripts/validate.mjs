@@ -8,7 +8,7 @@ import { loadSources, loadDeck, allSlides, render, textOf } from './lib.mjs';
 /* The ten modules every technology deep dive is measured against. */
 export const MODULES = ['overview', 'fundamentals', 'architecture', 'internals', 'config', 'implementation', 'operations', 'troubleshooting', 'performance', 'lab'];
 
-const COMMON = ['id', 'k', 'mod', 't', 'lead', 'n', 'cap', 'refs', 'after'];
+const COMMON = ['id', 'k', 'mod', 't', 'lead', 'n', 'cap', 'refs', 'checked', 'after'];
 const KINDS = {
   cards: { req: ['cards'], opt: ['cols', 'plain'] },
   list: { req: ['items'] },
@@ -27,7 +27,7 @@ const KINDS = {
 };
 const PART_KEYS = ['table', 'code', 'cards', 'svg', 'split', 'links', 'list', 'text', 'note'];
 /* Keys whose values are never shown as prose, so they are not checked for a translation. */
-const NEUTRAL = new Set(['id', 'k', 'mod', 'tag', 'lang', 'title', 'code', 'cols', 'color', 'fn', 'refs', 'links', 'plain', 'svg', 'layer', 'layers', 'from', 'to', 'slide', 'requires', 'n_']);
+const NEUTRAL = new Set(['id', 'k', 'mod', 'tag', 'lang', 'title', 'code', 'cols', 'color', 'fn', 'refs', 'checked', 'links', 'plain', 'svg', 'layer', 'layers', 'from', 'to', 'slide', 'requires', 'n_']);
 const ID = /^[a-z0-9][a-z0-9-]*$/;
 const isBi = (v) => v && typeof v === 'object' && !Array.isArray(v) && ('en' in v || 'vi' in v);
 

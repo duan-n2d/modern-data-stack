@@ -56,16 +56,16 @@ slides:
           en: Re-verify fast-moving technologies (Kafka, Spark, Flink, Iceberg, Airflow, dbt, AI tooling) at least quarterly.
           vi: Xác minh lại các công nghệ thay đổi nhanh (Kafka, Spark, Flink, Iceberg, Airflow, dbt, công cụ AI) ít nhất mỗi quý.
     n:
-      en: This deck does not yet carry per-slide metadata. The record format above is the proposed standard; the next slide lists what needs verification first.
-      vi: Bộ slide này chưa có metadata cho từng slide. Định dạng bản ghi ở trên là chuẩn đề xuất; slide kế tiếp liệt kê những thứ cần xác minh trước.
+      en: This deck uses a short form of this record. Slides checked against official documentation show their sources, the date and, where it matters, the versions at the bottom. A slide without a date has not been re-checked. The next slide shows where to start.
+      vi: Bộ slide này dùng dạng rút gọn của bản ghi trên. Slide đã đối chiếu với tài liệu chính thức sẽ hiện nguồn, ngày và, khi cần, phiên bản ở cuối slide. Slide không có ngày là chưa được kiểm tra lại. Slide kế tiếp cho biết nên bắt đầu từ đâu.
   - id: version-sensitive-topics-in-this-deck-and-where-to
     k: table
     t:
       en: Version-sensitive topics in this deck, and where to verify them
       vi: Các chủ đề nhạy cảm với phiên bản trong deck này và nơi xác minh
     lead:
-      en: "Honest status: these claims come from general engineering knowledge and have not been re-verified against current releases in this revision."
-      vi: "Tình trạng trung thực: các tuyên bố này đến từ kiến thức kỹ thuật chung và chưa được xác minh lại với các bản phát hành hiện tại trong lần sửa này."
+      en: "Slides with a \"Checked on\" line were compared with official documentation on that date. The rest of the deck is engineering knowledge that has not been re-checked."
+      vi: "Slide có dòng \"Đã kiểm tra ngày\" đã được đối chiếu với tài liệu chính thức vào ngày đó. Phần còn lại là kiến thức kỹ thuật chưa được kiểm tra lại."
     head:
       - en: Technology
         vi: Công nghệ
@@ -80,50 +80,50 @@ slides:
         - en: KRaft versus ZooKeeper, client defaults, rebalance protocols
           vi: KRaft so với ZooKeeper, mặc định của client, giao thức rebalance
         - kafka.apache.org/documentation
-        - en: Engineering knowledge; verify
-          vi: Kiến thức kỹ thuật; cần xác minh
+        - en: Partly checked, December 2026
+          vi: Đã kiểm tra một phần, tháng 12/2026
       - - Debezium
         - en: Property names (`topic.prefix` versus `database.server.name`), snapshot modes
           vi: Tên thuộc tính (`topic.prefix` so với `database.server.name`), chế độ snapshot
         - debezium.io/documentation
-        - en: Engineering knowledge; verify
-          vi: Kiến thức kỹ thuật; cần xác minh
+        - en: Partly checked, December 2026
+          vi: Đã kiểm tra một phần, tháng 12/2026
       - - Spark
         - en: AQE defaults, shuffle and memory settings, Structured Streaming options
           vi: Mặc định AQE, cấu hình shuffle và bộ nhớ, tùy chọn Structured Streaming
         - spark.apache.org/docs/latest
-        - en: Engineering knowledge; verify
-          vi: Kiến thức kỹ thuật; cần xác minh
+        - en: Partly checked, December 2026
+          vi: Đã kiểm tra một phần, tháng 12/2026
       - - Flink
         - en: Option names, Kafka and Iceberg connector options, idleness settings
           vi: Tên tùy chọn, tùy chọn connector Kafka và Iceberg, cấu hình idle
         - nightlies.apache.org/flink
-        - en: Engineering knowledge; verify
-          vi: Kiến thức kỹ thuật; cần xác minh
+        - en: Partly checked, December 2026
+          vi: Đã kiểm tra một phần, tháng 12/2026
       - - Iceberg / Polaris
         - en: Format versions, Spark procedures, REST catalog options
           vi: Phiên bản format, Spark procedure, tùy chọn REST catalog
         - iceberg.apache.org/docs/latest, polaris.apache.org
-        - en: Engineering knowledge; verify
-          vi: Kiến thức kỹ thuật; cần xác minh
+        - en: Partly checked, December 2026
+          vi: Đã kiểm tra một phần, tháng 12/2026
       - - Airflow
         - en: Airflow 3 imports, SDK, API server, backfill CLI, SLA features
           vi: Import Airflow 3, SDK, API server, CLI backfill, tính năng SLA
         - airflow.apache.org/docs
-        - en: Engineering knowledge; verify
-          vi: Kiến thức kỹ thuật; cần xác minh
+        - en: Partly checked, December 2026
+          vi: Đã kiểm tra một phần, tháng 12/2026
       - - dbt
         - en: "`data_tests` key, MetricFlow spec, microbatch, new engine status"
           vi: Khóa `data_tests`, đặc tả MetricFlow, microbatch, tình trạng engine mới
         - docs.getdbt.com
-        - en: Engineering knowledge; verify
-          vi: Kiến thức kỹ thuật; cần xác minh
+        - en: Partly checked, December 2026
+          vi: Đã kiểm tra một phần, tháng 12/2026
       - - Terraform / Kubernetes
         - en: Provider schemas, licensing, API versions
           vi: Schema provider, giấy phép, phiên bản API
         - developer.hashicorp.com/terraform, kubernetes.io/docs
-        - en: Engineering knowledge; verify
-          vi: Kiến thức kỹ thuật; cần xác minh
+        - en: Partly checked, December 2026
+          vi: Đã kiểm tra một phần, tháng 12/2026
       - - en: AI tooling (MCP, LLM APIs)
           vi: Công cụ AI (MCP, API LLM)
         - en: Specification and auth, SDK signatures, model names
@@ -136,8 +136,8 @@ slides:
       en: Before relying on a configuration or command from this deck, check it against the documentation for your exact version.
       vi: Trước khi dựa vào một cấu hình hoặc lệnh trong deck này, hãy đối chiếu với tài liệu của đúng phiên bản bạn dùng.
     n:
-      en: This table is a work list. Closing each row with a verified date and a version range is the next governance step.
-      vi: Bảng này là một danh sách việc cần làm. Đúng từng hàng bằng ngày xác minh và dải phiên bản là bước quản trị tiếp theo.
+      en: This table is a work list. The December 2026 review looked for wrong or outdated claims in these topics and dated the slides it corrected. It did not date every slide, so check the date before you rely on a command.
+      vi: Bảng này là một danh sách việc cần làm. Đợt rà soát tháng 12/2026 tìm các thông tin sai hoặc lỗi thời trong những chủ đề này và ghi ngày lên các slide đã sửa. Không phải slide nào cũng có ngày, nên hãy xem ngày kiểm tra trước khi dựa vào một lệnh.
   - id: official-documentation-links-and-evidence-levels
     k: stack
     t:
@@ -159,8 +159,8 @@ slides:
               en: Lab-verified
               vi: Đã kiểm chứng bằng lab
             p:
-              en: Reproduced in a practical lab. No content in this revision carries this level yet.
-              vi: Đã tái hiện trong một lab thực hành. Chưa nội dung nào trong bản này đạt mức này.
+              en: Reproduced by a lab you can run. The six labs in `labs/` carry this level.
+              vi: Đã tái hiện bằng một lab chạy được. Sáu lab trong `labs/` đạt mức này.
           - h:
               en: Conceptual
               vi: Khái niệm
@@ -171,8 +171,8 @@ slides:
               en: Illustrative
               vi: Minh họa
             p:
-              en: Sample code and configuration. Not executed in this revision; adapt and test before use.
-              vi: Code và cấu hình mẫu. Chưa được chạy trong bản này; hãy điều chỉnh và test trước khi dùng.
+              en: Sample code and configuration. Most of it is not executed by the tests; adapt and test before use.
+              vi: Code và cấu hình mẫu. Phần lớn không được chạy trong các test; hãy điều chỉnh và test trước khi dùng.
       - links:
           - [Apache Kafka, https://kafka.apache.org/documentation/]
           - [Debezium, https://debezium.io/documentation/]
