@@ -3,23 +3,23 @@ slides:
   - id: spark-overview-driver-executors-and-shuffle
     k: components
     mod: [overview]
-    t: {en: "Spark overview: driver, executors and shuffle", vi: "Spark tong quan: driver, executor va shuffle"}
-    lead: {en: "Spark turns a logical dataflow into stages separated by shuffle boundaries, then schedules tasks across executors.", vi: "Spark bien dataflow logic thanh cac stage ngan boi shuffle, sau do schedule task tren cac executor."}
+    t: {en: "Spark overview: driver, executors and shuffle", vi: "Spark tổng quan: driver, executor và shuffle"}
+    lead: {en: "Spark turns a logical dataflow into stages separated by shuffle boundaries, then schedules tasks across executors.", vi: "Spark biến dataflow logic thành các stage ngăn bởi shuffle, sau đó schedule task trên các executor."}
     comps:
       - - Driver
-        - {en: "Builds the plan, requests resources and coordinates stages.", vi: "Lap plan, xin resource va dieu phoi stage."}
+        - {en: "Builds the plan, requests resources and coordinates stages.", vi: "Lập plan, xin resource và điều phối stage."}
       - - Executor
-        - {en: "Runs tasks and caches partitions for the application.", vi: "Chay task va cache partition cho application."}
+        - {en: "Runs tasks and caches partitions for the application.", vi: "Chạy task và cache partition cho application."}
       - - Shuffle
-        - {en: "Redistributes records by key and usually creates a stage boundary.", vi: "Phan phoi lai record theo key va thuong tao ranh gioi stage."}
-    flow: [{en: "Read and transform", vi: "Doc va transform"}, {en: "Exchange by key", vi: "Exchange theo key"}, {en: "Write output", vi: "Ghi output"}]
-    ops: [{en: "Inspect the physical plan before tuning settings.", vi: "Xem physical plan truoc khi tinh chinh setting."}]
-    n: {en: "Explain that parallelism is bounded by partitions and that shuffle is the main cost boundary, not the number of DataFrame lines.", vi: "Giai thich parallelism bi gioi han boi partition va shuffle la ranh gioi chi phi chinh, khong phai so dong DataFrame."}
+        - {en: "Redistributes records by key and usually creates a stage boundary.", vi: "Phân phối lại record theo key và thường tạo ranh giới stage."}
+    flow: [{en: "Read and transform", vi: "Đọc và transform"}, {en: "Exchange by key", vi: "Exchange theo key"}, {en: "Write output", vi: "Ghi output"}]
+    ops: [{en: "Inspect the physical plan before tuning settings.", vi: "Xem physical plan trước khi tinh chỉnh setting."}]
+    n: {en: "Explain that parallelism is bounded by partitions and that shuffle is the main cost boundary, not the number of DataFrame lines.", vi: "Giải thích parallelism bị giới hạn bởi partition và shuffle là ranh giới chi phí chính, không phải số dòng DataFrame."}
   - id: spark-configuration-partitions-and-memory
     k: code
     mod: [config]
-    t: {en: "Spark configuration: partitions and memory", vi: "Cau hinh Spark: partition va memory"}
-    lead: {en: "Set parallelism from data size and cluster capacity, then verify with stage metrics.", vi: "Dat parallelism tu kich thuoc du lieu va capacity cluster, sau do xac minh bang metric stage."}
+    t: {en: "Spark configuration: partitions and memory", vi: "Cấu hình Spark: partition và memory"}
+    lead: {en: "Set parallelism from data size and cluster capacity, then verify with stage metrics.", vi: "Đặt parallelism từ kích thước dữ liệu và capacity cluster, sau đó xác minh bằng metric stage."}
     blocks:
       - lang: scala
         title: spark_conf.scala
@@ -31,13 +31,13 @@ slides:
             .getOrCreate()
           spark.conf.set("spark.sql.files.maxPartitionBytes", 512L * 1024 * 1024)
     points:
-      - {h: {en: Avoid magic numbers, vi: Tranh magic number}, p: {en: "A partition count that works for one table size may create tiny tasks or stragglers after growth.", vi: "So partition hop voi mot table size co the tao task qua nho hoac straggler khi du lieu tang."}}
+      - {h: {en: Avoid magic numbers, vi: Tránh magic number}, p: {en: "A partition count that works for one table size may create tiny tasks or stragglers after growth.", vi: "Số partition hợp với một table size có thể tạo task quá nhỏ hoặc straggler khi dữ liệu tăng."}}
     n: {en: "Adaptive Query Execution helps, but it cannot repair a badly skewed key or an undersized executor heap.", vi: "Adaptive Query Execution giup nhung khong sua duoc key skew nang hay heap executor qua nho."}
   - id: spark-implementation-incremental-dataframe-job
     k: code
     mod: [implementation]
-    t: {en: "Spark implementation: an incremental DataFrame job", vi: "Trien khai Spark: DataFrame job incremental"}
-    lead: {en: "Make input bounds, deduplication and output commit semantics explicit in every batch job.", vi: "Lam ro gioi han input, dedup va semantics commit output trong moi batch job."}
+    t: {en: "Spark implementation: an incremental DataFrame job", vi: "Triển khai Spark: DataFrame job incremental"}
+    lead: {en: "Make input bounds, deduplication and output commit semantics explicit in every batch job.", vi: "Làm rõ giới hạn input, dedup và semantics commit output trong mỗi batch job."}
     blocks:
       - lang: python
         title: incremental_job.py
@@ -49,36 +49,36 @@ slides:
               .withColumn("rn", F.row_number().over(w)).where("rn = 1").drop("rn"))
           (latest.writeTo("silver.orders").option("mergeSchema", "true").append())
     points:
-      - {h: {en: Retry boundary, vi: Ranh gioi retry}, p: {en: "Write to a staging location or idempotent table partition so a failed attempt cannot publish a partial batch.", vi: "Ghi vao staging hoac partition table idempotent de attempt fail khong publish batch mot phan."}}
+      - {h: {en: Retry boundary, vi: Ranh giới retry}, p: {en: "Write to a staging location or idempotent table partition so a failed attempt cannot publish a partial batch.", vi: "Ghi vao staging hoac partition table idempotent de attempt fail khong publish batch mot phan."}}
     n: {en: "Run the same interval twice in a test environment and compare row counts, keys and output files.", vi: "Chay cung interval hai lan trong test va so sanh row count, key va file output."}
   - id: spark-operations-failure-and-skew-diagnosis
     k: table
     mod: [operations]
-    t: {en: "Spark operations: failure and skew diagnosis", vi: "Van hanh Spark: chan doan fail va skew"}
-    lead: {en: "The Spark UI is a data-shape debugger: use stage boundaries, task duration and shuffle metrics together.", vi: "Spark UI la cong cu debug hinh dang du lieu: dung ranh gioi stage, duration task va metric shuffle cung nhau."}
-    head: [{en: Symptom, vi: Trieu chung}, {en: Evidence, vi: Bang chung}, {en: First action, vi: Hanh dong dau}]
+    t: {en: "Spark operations: failure and skew diagnosis", vi: "Vận hành Spark: chẩn đoán fail và skew"}
+    lead: {en: "The Spark UI is a data-shape debugger: use stage boundaries, task duration and shuffle metrics together.", vi: "Spark UI là công cụ debug hình dạng dữ liệu: dùng ranh giới stage, duration task và metric shuffle cùng nhau."}
+    head: [{en: Symptom, vi: Triệu chứng}, {en: Evidence, vi: Bằng chứng}, {en: First action, vi: Hành động đầu}]
     rows:
-      - - {en: One task runs much longer, vi: Mot task chay lau hon nhieu}
-        - {en: "Task input bytes and records are concentrated in one partition.", vi: "Bytes va record input tap trung vao mot partition."}
-        - {en: "Salt or split hot keys; do not simply add executors.", vi: "Salt hoac tach hot key; khong chi them executor."}
+      - - {en: One task runs much longer, vi: Một task chạy lâu hơn nhiều}
+        - {en: "Task input bytes and records are concentrated in one partition.", vi: "Bytes và record input tập trung vào một partition."}
+        - {en: "Salt or split hot keys; do not simply add executors.", vi: "Salt hoặc tách hot key; không chỉ thêm executor."}
       - - {en: Executor OOM, vi: Executor OOM}
-        - {en: "Large aggregation, collect or cache exceeds heap and memory overhead.", vi: "Aggregation lon, collect hoac cache vuot heap va memory overhead."}
-        - {en: "Remove collect, reduce cache scope and inspect the physical plan.", vi: "Bo collect, giam pham vi cache va xem physical plan."}
-    n: {en: "Capture the Spark UI and event log with every production incident; logs alone lose the task distribution.", vi: "Luu Spark UI va event log trong moi incident production; chi log se mat phan bo task."}
+        - {en: "Large aggregation, collect or cache exceeds heap and memory overhead.", vi: "Aggregation lớn, collect hoặc cache vượt heap và memory overhead."}
+        - {en: "Remove collect, reduce cache scope and inspect the physical plan.", vi: "Bỏ collect, giảm phạm vi cache và xem physical plan."}
+    n: {en: "Capture the Spark UI and event log with every production incident; logs alone lose the task distribution.", vi: "Lưu Spark UI và event log trong mỗi incident production; chỉ log sẽ mất phân bố task."}
   - id: spark-performance-joins-files-and-cache
     k: table
     mod: [performance]
-    t: {en: "Spark performance: joins, files and cache", vi: "Hieu nang Spark: join, file va cache"}
-    lead: {en: "Optimize the data shape before changing cluster size.", vi: "Toi uu hinh dang du lieu truoc khi doi kich thuoc cluster."}
-    head: [{en: Lever, vi: Don bay}, {en: Works when, vi: Khi hieu qua}, {en: Risk, vi: Rui ro}]
+    t: {en: "Spark performance: joins, files and cache", vi: "Hiệu năng Spark: join, file và cache"}
+    lead: {en: "Optimize the data shape before changing cluster size.", vi: "Tối ưu hình dạng dữ liệu trước khi đổi kích thước cluster."}
+    head: [{en: Lever, vi: Đòn bẩy}, {en: Works when, vi: Khi hiệu quả}, {en: Risk, vi: Rủi ro}]
     rows:
       - - {en: Broadcast join, vi: Broadcast join}
-        - {en: "One side is safely smaller than executor memory.", vi: "Mot ben chac chan nho hon memory executor."}
-        - {en: "OOM or stale size statistics.", vi: "OOM hoac statistic kich thuoc cu."}
+        - {en: "One side is safely smaller than executor memory.", vi: "Một bên chắc chắn nhỏ hơn memory executor."}
+        - {en: "OOM or stale size statistics.", vi: "OOM hoặc statistic kích thước cũ."}
       - - {en: File compaction, vi: File compaction}
-        - {en: "Many small files dominate listing and task startup.", vi: "Nhieu file nho lam ton listing va startup task."}
-        - {en: "Oversized files reduce parallelism.", vi: "File qua lon lam giam parallelism."}
+        - {en: "Many small files dominate listing and task startup.", vi: "Nhiều file nhỏ làm tốn listing và startup task."}
+        - {en: "Oversized files reduce parallelism.", vi: "File quá lớn làm giảm parallelism."}
       - - {en: Cache, vi: Cache}
-        - {en: "The same expensive result is reused in one application.", vi: "Cung ket qua dat duoc dung lai trong mot application."}
-        - {en: "Eviction and memory pressure hide the real cost.", vi: "Eviction va memory pressure che chi phi that."}
-    n: {en: "Benchmark representative data with the same file layout and skew; synthetic uniform data produces false confidence.", vi: "Benchmark du lieu dai dien voi cung layout file va skew; du lieu synthetic deu tao tu tin ao."}
+        - {en: "The same expensive result is reused in one application.", vi: "Cùng kết quả đắt được dùng lại trong một application."}
+        - {en: "Eviction and memory pressure hide the real cost.", vi: "Eviction và memory pressure che chi phí thật."}
+    n: {en: "Benchmark representative data with the same file layout and skew; synthetic uniform data produces false confidence.", vi: "Benchmark dữ liệu đại diện với cùng layout file và skew; dữ liệu synthetic đều tạo tự tin ảo."}
