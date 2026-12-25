@@ -292,7 +292,16 @@ slides:
       - lang: sql
         title: entity_customer_daily.sql (DuckDB syntax)
         code: |-
-          create or replace table entity_customer_daily as
+          create table if not exists entity_customer_daily (
+              customer_id bigint, ds date, country varchar, segment varchar,
+              orders_30d bigint, revenue_30d decimal(18, 2),
+              last_order_at timestamp, days_since_last_order bigint
+          );
+
+          begin;
+          -- a rerun replaces only today's snapshot; earlier days stay
+          delete from entity_customer_daily where ds = current_date;
+          insert into entity_customer_daily
           select
               c.customer_id,
               current_date                                              as ds,
@@ -305,6 +314,7 @@ slides:
           from dim_customers c
           left join fct_orders o using (customer_id)
           group by all;
+          commit;
     points:
       - h:
           en: What it is
@@ -335,6 +345,9 @@ slides:
     n:
       en: "Show that this complements the star schema: facts remain the system of record, the entity table is a convenient, derived serving layer."
       vi: "Cho thấy cách này bổ sung cho star schema: fact vẫn là nguồn ghi nhận, bảng entity là lớp phục vụ dẫn xuất tiện dụng."
+    refs:
+      - [DuckDB CREATE TABLE, https://duckdb.org/docs/stable/sql/statements/create_table]
+    checked: {on: "2026-12-25", applies: "DuckDB 1.4, DuckDB 2.0"}
   - id: data-assets-software-defined-assets-and-data-products
     k: code
     t:

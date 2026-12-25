@@ -7,7 +7,7 @@ slides:
       vi: "Quản trị và catalog: ai dùng được gì, và nó nghĩa là gì"
     lead:
       en: Governance is not paperwork. It is making data findable, understandable, safe and accountable, with as little friction as possible.
-      vi: Quản trị không phải giấy tờ. Đã là làm cho dữ liệu dễ tìm, dễ hiểu, an toàn và có người chịu trách nhiệm, với ít ma sát nhất.
+      vi: Quản trị không phải giấy tờ. Đó là làm cho dữ liệu dễ tìm, dễ hiểu, an toàn và có người chịu trách nhiệm, với ít ma sát nhất.
     cols: 3
     cards:
       - h:
@@ -210,13 +210,14 @@ slides:
               modify column email set masking policy governance.pii_email_mask;
 
           -- Row-level security by region
-          create or replace row access policy governance.region_policy as (region string)
+          -- Give the argument a name that no mapping-table column uses
+          create or replace row access policy governance.region_policy as (order_region string)
           returns boolean ->
               current_role() = 'GLOBAL_ANALYST'
               or exists (
                   select 1
                   from governance.role_region_map m
-                  where m.role_name = current_role() and m.region = region
+                  where m.role_name = current_role() and m.region = order_region
               );
 
           alter table analytics.marts.fct_orders
@@ -248,8 +249,13 @@ slides:
           en: Every warehouse has its own policy syntax and limits. The pattern carries over; the SQL does not.
           vi: Mỗi warehouse có cú pháp policy và giới hạn riêng. Pattern áp dụng được ở mọi nơi; SQL thì không.
     n:
-      en: The contract format here is illustrative; real standards exist, such as the Open Data Contract Standard, and dbt model contracts cover schema enforcement. The SQL is Snowflake syntax; equivalents exist in BigQuery (policy tags, row access policies), Databricks (Unity Catalog) and others.
-      vi: Định dạng contract ở đây chỉ mang tính minh họa; có các chuẩn thực tế như Open Data Contract Standard, và model contract của dbt đảm bảo thực thi schema. SQL ở đây là cú pháp Snowflake; có tương đương trong BigQuery (policy tag, row access policy), Databricks (Unity Catalog) và các nền tảng khác.
+      en: The contract format here is illustrative; real standards exist, such as the Open Data Contract Standard, and dbt model contracts cover schema enforcement. The SQL is Snowflake syntax; masking and row access policies need Enterprise Edition or higher. Equivalents exist in BigQuery (policy tags, row access policies; on-demand, Enterprise or Enterprise Plus, not Standard edition), Databricks (Unity Catalog) and others.
+      vi: Định dạng contract ở đây chỉ mang tính minh họa; có các chuẩn thực tế như Open Data Contract Standard, và model contract của dbt đảm bảo thực thi schema. SQL ở đây là cú pháp Snowflake; masking policy và row access policy cần Enterprise Edition trở lên. Có tính năng tương đương trong BigQuery (policy tag, row access policy; dùng được với on-demand, Enterprise hoặc Enterprise Plus, không có ở Standard edition), Databricks (Unity Catalog) và các nền tảng khác.
+    refs:
+      - [Snowflake row access policies, https://docs.snowflake.com/en/user-guide/security-row-using]
+      - [Snowflake editions, https://docs.snowflake.com/en/user-guide/intro-editions]
+      - [BigQuery editions, https://docs.cloud.google.com/bigquery/docs/editions-intro]
+    checked: {on: "2026-12-25"}
   - id: design-patterns-and-best-practices
     k: cards
     t:
@@ -469,8 +475,8 @@ slides:
       en: Analysts need customer metrics but must not see raw emails; an auditor asks where a column came from.
       vi: Analyst cần chỉ số khách hàng nhưng không được thấy email gốc; kiểm toán viên hỏi một cột đến từ đâu.
     input:
-      en: A warehouse or Postgres with roles, a customers table containing PII, and an OpenLineage-capable orchestrator or dbt.
-      vi: Một warehouse hoặc Postgres có role, bảng customers chứa PII và orchestrator hoặc dbt hỗ trợ OpenLineage.
+      en: A warehouse edition that supports masking and row policies (for Snowflake, Enterprise or higher), or Postgres, with roles, a customers table containing PII, and an OpenLineage-capable orchestrator or dbt.
+      vi: Một warehouse có edition hỗ trợ masking policy và row-level policy (với Snowflake là Enterprise trở lên), hoặc Postgres, có role, bảng customers chứa PII và orchestrator hoặc dbt hỗ trợ OpenLineage.
     tasks:
       - en: Create analyst, engineer and pii_reader roles with least privilege.
         vi: Tạo role analyst, engineer và pii_reader với quyền tối thiểu.
@@ -496,6 +502,9 @@ slides:
     n:
       en: Test with denied attempts as well as allowed ones.
       vi: Test cả các lần bị từ chối chứ không chỉ các lần được phép.
+    refs:
+      - [Snowflake editions, https://docs.snowflake.com/en/user-guide/intro-editions]
+    checked: {on: "2026-12-25"}
   - id: checklist-and-interview-questions
     k: check
     t:
@@ -526,7 +535,7 @@ slides:
         - en: How would you protect email addresses in a warehouse shared by 200 analysts?
           vi: Bạn sẽ bảo vệ địa chỉ email thế nào trong một warehouse được 200 analyst dùng chung?
         - en: What is a data contract and when is it worth the effort?
-          vi: Data contract là gì và khi nào đúng bỏ công sức?
+          vi: Data contract là gì và khi nào đáng bỏ công sức?
         - en: How do you handle a right-to-erasure request?
           vi: Bạn xử lý yêu cầu right-to-erasure thế nào?
         - en: "Catalog: build, open source or buy?"

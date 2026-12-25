@@ -1,0 +1,325 @@
+practice:
+  id: labs
+  name:
+    en: Runnable labs
+    vi: Lab chạy được
+  color: "#047857"
+slides:
+  - id: one-pipeline-six-labs
+    k: stack
+    t:
+      en: "Runnable labs: one pipeline, six ways it goes wrong"
+      vi: "Lab chạy được: một pipeline, sáu kiểu hỏng"
+    lead:
+      en: Follow one online shop from its database to its revenue report. Every lab starts with code that looks right and is wrong. Automatic checks tell you when your fix holds.
+      vi: Đi theo một cửa hàng online từ database đến báo cáo doanh thu. Mỗi lab bắt đầu bằng đoạn code trông có vẻ đúng nhưng sai. Bộ kiểm tra tự động cho biết khi nào cách sửa của bạn đứng vững.
+    parts:
+      - svg: labsSVG
+      - split:
+          - - code:
+                lang: bash
+                title: Set up once, then start any lab
+                code: |-
+                  git clone https://github.com/duan-n2d/modern-data-stack
+                  cd modern-data-stack
+                  python3 -m venv .venv  # Windows: python -m venv .venv
+                  . .venv/bin/activate
+                  # PowerShell: .venv\Scripts\Activate.ps1
+                  python -m pip install -r labs/requirements.txt
+
+                  python labs/lab.py start 1-cdc-apply
+                  python labs/lab.py check 1-cdc-apply
+          - - list:
+                - h:
+                    en: Free and local.
+                    vi: Miễn phí và chạy tại máy.
+                  p:
+                    en: Python 3.12, 3.13 or 3.14. No Docker, no cloud account, no paid service.
+                    vi: Python 3.12, 3.13 hoặc 3.14. Không cần Docker, tài khoản cloud hay dịch vụ trả phí.
+                - h:
+                    en: Same result every time.
+                    vi: Lần nào cũng cho kết quả như nhau.
+                  p:
+                    en: The data is synthetic and generated from a fixed seed. Library versions are pinned.
+                    vi: Dữ liệu là dữ liệu giả lập, sinh từ seed cố định. Phiên bản thư viện được ghim.
+                - h:
+                    en: Tested.
+                    vi: Có kiểm thử.
+                  p:
+                    en: CI proves that every starter fails and every solution passes.
+                    vi: CI chứng minh mọi bản khởi đầu đều trượt và mọi lời giải đều đạt.
+      - links:
+          - [{en: Lab guide on GitHub, vi: Hướng dẫn lab trên GitHub}, "https://github.com/duan-n2d/modern-data-stack/tree/main/labs"]
+    n:
+      en: The labs run on one machine, so they teach correctness and recovery, not cluster operations. Use the scenario labs later in this section when you want to run the real distributed systems.
+      vi: Các lab chạy trên một máy nên dạy tính đúng và khả năng khôi phục, không dạy vận hành cluster. Khi muốn chạy hệ phân tán thật, hãy dùng các lab kịch bản ở phần sau.
+  - id: lab-1-apply-a-change-log
+    k: lab
+    t:
+      en: "Lab 1: apply a change log correctly"
+      vi: "Lab 1: áp dụng change log cho đúng"
+    lead:
+      en: Foundation, about 30 minutes. CDC, idempotency, deletes.
+      vi: Mức Nền tảng, khoảng 30 phút. CDC, idempotency, xử lý xóa.
+    scenario:
+      en: "The shop database sends every change as an event. Delivery is at least once: some events arrive twice, some arrive late, and orders can be deleted. The current `MERGE` slowly drifts from the source."
+      vi: "Database của cửa hàng gửi mỗi thay đổi thành một sự kiện. Việc gửi là at-least-once: có sự kiện đến hai lần, có sự kiện đến trễ, và đơn hàng có thể bị xóa. Câu `MERGE` hiện tại lệch dần khỏi nguồn."
+    input:
+      en: "`apply.sql` (DuckDB) and a change log with a log position (`lsn`) on every event."
+      vi: "`apply.sql` (DuckDB) và một change log có vị trí log (`lsn`) trên từng sự kiện."
+    tasks:
+      - en: Find out why one order has several rows.
+        vi: Tìm lý do một đơn hàng có nhiều dòng.
+      - en: Find out why deleted orders come back.
+        vi: Tìm lý do đơn đã xóa xuất hiện lại.
+      - en: Make the result the same for any batch order and any number of replays.
+        vi: Làm cho kết quả giống nhau với mọi thứ tự batch và mọi số lần phát lại.
+    expected:
+      en: "`orders_current` equals the source row by row, also after a full replay and with the batches in reverse order."
+      vi: "`orders_current` khớp nguồn từng dòng, kể cả sau khi phát lại toàn bộ và khi các batch đến theo thứ tự ngược."
+    rubric:
+      - en: All five checks pass
+        vi: Cả năm kiểm tra đều đạt
+      - en: You can explain why `updated_at` is not a safe replacement for `lsn`
+        vi: Bạn giải thích được vì sao `updated_at` không thay thế an toàn cho `lsn`
+    design:
+      en: How long must you keep a deleted row before it is safe to remove it for good? Which setting of your broker decides that?
+      vi: Phải giữ một dòng đã xóa bao lâu thì mới an toàn để bỏ hẳn? Cấu hình nào của broker quyết định điều đó?
+    after:
+      - code:
+          lang: bash
+          title: Terminal
+          code: |-
+            python labs/lab.py start 1-cdc-apply    # then edit labs/work/1-cdc-apply/apply.sql
+            python labs/lab.py check 1-cdc-apply
+      - links:
+          - [{en: Instructions and hints, vi: Hướng dẫn và gợi ý}, "https://github.com/duan-n2d/modern-data-stack/blob/main/labs/1-cdc-apply/README.md"]
+          - "#/practice/scenario-a-cdc/scenario-a-implementation-connector-streaming-job-and"
+    n:
+      en: "The key idea: a delete is a state, not an absence. If the row is gone, nothing is left to prove that an older event is old."
+      vi: "Ý chính: xóa là một trạng thái, không phải sự vắng mặt. Nếu dòng đã mất, không còn gì để chứng minh một sự kiện cũ là cũ."
+  - id: lab-2-late-and-idle-streams
+    k: lab
+    t:
+      en: "Lab 2: count late events without losing them"
+      vi: "Lab 2: đếm sự kiện đến trễ mà không làm mất"
+    lead:
+      en: Practitioner, about 45 minutes. Event time, watermarks, idle partitions.
+      vi: Mức Thực hành, khoảng 45 phút. Event time, watermark, partition không có dữ liệu.
+    scenario:
+      en: Operations wants revenue per minute, live. Two partitions deliver events out of order, one of them 45 seconds behind. About one event in six disappears and nobody noticed.
+      vi: Đội vận hành muốn doanh thu theo phút, trực tiếp. Hai partition gửi sự kiện không đúng thứ tự, một partition chậm hơn 45 giây. Khoảng một phần sáu sự kiện biến mất mà không ai hay biết.
+    input:
+      en: "`window.py`, a small event-time window in plain Python that follows Flink's rules. No streaming engine to install."
+      vi: "`window.py`, một cửa sổ event-time nhỏ bằng Python thuần theo quy tắc của Flink. Không phải cài engine streaming."
+    tasks:
+      - en: Find out which partition loses events, and why.
+        vi: Tìm partition nào làm mất sự kiện và vì sao.
+      - en: Track one watermark per partition and use the slowest.
+        vi: Theo dõi watermark riêng cho từng partition và dùng cái chậm nhất.
+      - en: Keep results coming when one partition goes silent.
+        vi: Giữ cho kết quả tiếp tục ra khi một partition im lặng.
+    expected:
+      en: Every event is counted in a window or listed as late. Results continue while partition 1 is silent, and stay right when it returns with a backlog.
+      vi: Mọi sự kiện đều được đếm trong một cửa sổ hoặc nằm trong danh sách đến trễ. Kết quả vẫn tiếp tục khi partition 1 im lặng, và vẫn đúng khi partition này quay lại với dữ liệu tồn đọng.
+    rubric:
+      - en: All seven checks pass
+        vi: Cả bảy kiểm tra đều đạt
+      - en: You can say what a larger bound costs and what it buys
+        vi: Bạn nói được bound lớn hơn thì tốn gì và được gì
+    design:
+      en: Who owns the late events, how are the affected minutes corrected, and at what rate do you raise an alert?
+      vi: Ai chịu trách nhiệm về sự kiện đến trễ, các phút bị ảnh hưởng được sửa thế nào, và tỷ lệ nào thì cảnh báo?
+    after:
+      - code:
+          lang: bash
+          title: Terminal
+          code: |-
+            python labs/lab.py start 2-late-events  # then edit labs/work/2-late-events/window.py
+            python labs/lab.py check 2-late-events
+      - links:
+          - [{en: Instructions and hints, vi: Hướng dẫn và gợi ý}, "https://github.com/duan-n2d/modern-data-stack/blob/main/labs/2-late-events/README.md"]
+          - "#/tech/flink/flink-internals-time-state-and-checkpoints"
+    n:
+      en: Fixing the first bug creates the second one. With one watermark per partition, a silent partition holds back every window until you treat it as idle.
+      vi: Sửa lỗi thứ nhất sẽ tạo ra lỗi thứ hai. Khi mỗi partition có watermark riêng, một partition im lặng sẽ giữ mọi cửa sổ lại cho đến khi bạn coi nó là idle.
+  - id: lab-3-publish-a-day-safely
+    k: lab
+    t:
+      en: "Lab 3: publish a day safely, again and again"
+      vi: "Lab 3: publish một ngày dữ liệu an toàn, chạy lại bao nhiêu lần cũng được"
+    lead:
+      en: Foundation, about 45 minutes. Orchestration, atomic publishing, quality gates.
+      vi: Mức Nền tảng, khoảng 45 phút. Điều phối, publish nguyên tử, cổng chất lượng.
+    scenario:
+      en: The scheduler runs your job once per day and retries it when it fails. After last night's retry, revenue doubled. This morning a file with missing amounts went straight into the report.
+      vi: Scheduler chạy job của bạn mỗi ngày một lần và retry khi lỗi. Sau lần retry đêm qua, doanh thu gấp đôi. Sáng nay một file thiếu số tiền đã đi thẳng vào báo cáo.
+    input:
+      en: "`job.py` with one function, `run(con, day)`. The checks run it on 17 days of orders: one day is quiet but correct, five days are broken."
+      vi: "`job.py` với một hàm `run(con, day)`. Bộ kiểm tra chạy hàm này trên 17 ngày đơn hàng: một ngày vắng nhưng đúng, năm ngày bị hỏng."
+    tasks:
+      - en: Make a second run and a backfill give the right numbers.
+        vi: Làm cho lần chạy thứ hai và backfill đều ra số đúng.
+      - en: Survive a crash before every single statement.
+        vi: Chịu được sự cố dừng đột ngột trước từng câu lệnh.
+      - en: Block a bad day, keep the last good version and record the reason.
+        vi: Chặn ngày bị hỏng, giữ phiên bản tốt gần nhất và ghi lại lý do.
+    expected:
+      en: Readers see the old day or the new day, never something in between. Five days are blocked with a reason, and the quiet day is published.
+      vi: Người đọc thấy ngày cũ hoặc ngày mới, không bao giờ thấy trạng thái lưng chừng. Năm ngày bị chặn kèm lý do, còn ngày vắng vẫn được publish.
+    rubric:
+      - en: All eight checks pass
+        vi: Cả tám kiểm tra đều đạt
+      - en: The gate has no false alarm
+        vi: Cổng chất lượng không báo động nhầm
+    design:
+      en: The report is now stale instead of wrong. How do its readers find out, and who decides to publish anyway?
+      vi: Báo cáo giờ bị cũ thay vì bị sai. Người đọc biết điều đó bằng cách nào, và ai quyết định vẫn publish?
+    after:
+      - code:
+          lang: bash
+          title: Terminal
+          code: |-
+            python labs/lab.py start 3-safe-backfill  # then edit labs/work/3-safe-backfill/job.py
+            python labs/lab.py check 3-safe-backfill
+      - links:
+          - [{en: Instructions and hints, vi: Hướng dẫn và gợi ý}, "https://github.com/duan-n2d/modern-data-stack/blob/main/labs/3-safe-backfill/README.md"]
+          - "#/l03/write-audit-publish-with-iceberg-branches-and-nessie"
+    n:
+      en: The checks crash the job before each statement in turn. This is a cheap way to test atomicity that also works for your own jobs.
+      vi: Bộ kiểm tra lần lượt làm job sập trước từng câu lệnh. Đây là cách rẻ để kiểm thử tính nguyên tử và dùng được cho cả job của bạn.
+  - id: lab-4-recover-an-iceberg-table
+    k: lab
+    t:
+      en: "Lab 4: recover and maintain an Iceberg table"
+      vi: "Lab 4: khôi phục và bảo trì một bảng Iceberg"
+    lead:
+      en: Practitioner, about 45 minutes. Snapshots, rollback, compaction, tags, expiry.
+      vi: Mức Thực hành, khoảng 45 phút. Snapshot, rollback, compaction, tag, expire.
+    scenario:
+      en: A test job with a wrong filter replaced eight batches of orders with ten test rows. Two good batches arrived after that. Finance still needs the snapshot behind its month-end close.
+      vi: Một job thử nghiệm với bộ lọc sai đã thay tám batch đơn hàng bằng mười dòng test. Sau đó có thêm hai batch tốt. Bộ phận tài chính vẫn cần snapshot dùng để chốt sổ cuối tháng.
+    input:
+      en: "`maintain.py` with three functions, a real Iceberg table, PyIceberg and a SQLite catalog. No server."
+      vi: "`maintain.py` với ba hàm, một bảng Iceberg thật, PyIceberg và catalog SQLite. Không cần server."
+    tasks:
+      - en: Recover the lost batches without losing the two later ones.
+        vi: Khôi phục các batch đã mất mà không làm mất hai batch đến sau.
+      - en: Compact the small files without changing a row.
+        vi: Gộp các file nhỏ mà không thay đổi dòng nào.
+      - en: Expire old snapshots and keep the finance close readable.
+        vi: Expire snapshot cũ và giữ cho bản chốt sổ vẫn đọc được.
+    expected:
+      en: 14 correct batches, at most two data files and at most three snapshots, one of them the finance close.
+      vi: 14 batch đúng, tối đa hai data file và tối đa ba snapshot, trong đó có bản chốt sổ.
+    rubric:
+      - en: All seven checks pass
+        vi: Cả bảy kiểm tra đều đạt
+      - en: You can explain why unused files are still on disk after expiry
+        vi: Bạn giải thích được vì sao sau khi expire vẫn còn file thừa trên đĩa
+    design:
+      en: A customer asks you to delete their data. When is it really gone from this table and from storage?
+      vi: Một khách hàng yêu cầu xóa dữ liệu của họ. Khi nào dữ liệu thật sự biến mất khỏi bảng này và khỏi storage?
+    after:
+      - code:
+          lang: bash
+          title: Terminal
+          code: |-
+            python labs/lab.py start 4-iceberg-ops  # then edit labs/work/4-iceberg-ops/maintain.py
+            python labs/lab.py check 4-iceberg-ops
+      - links:
+          - [{en: Instructions and hints, vi: Hướng dẫn và gợi ý}, "https://github.com/duan-n2d/modern-data-stack/blob/main/labs/4-iceberg-ops/README.md"]
+          - "#/tech/iceberg/operations-maintenance-and-alerts"
+    n:
+      en: Many runbooks say "roll back to the last good snapshot". That is right only when nothing good was written since.
+      vi: Nhiều runbook viết "rollback về snapshot tốt gần nhất". Điều đó chỉ đúng khi từ lúc đó chưa có dữ liệu tốt nào được ghi thêm.
+  - id: lab-5-read-a-tenth-of-the-bytes
+    k: lab
+    t:
+      en: "Lab 5: read a tenth of the bytes"
+      vi: "Lab 5: chỉ đọc một phần mười số byte"
+    lead:
+      en: Practitioner, about 30 minutes. File layout, pruning, cost.
+      vi: Mức Thực hành, khoảng 30 phút. Bố cục file, pruning, chi phí.
+    scenario:
+      en: 600,000 events sit in one Parquet file in random order. Two queries run all day and read far more than they need.
+      vi: 600.000 sự kiện nằm trong một file Parquet theo thứ tự ngẫu nhiên. Hai query chạy suốt ngày và đọc nhiều hơn hẳn mức cần thiết.
+    input:
+      en: "`layout.sql`, a DuckDB `COPY` statement that decides how the files are written."
+      vi: "`layout.sql`, một câu `COPY` của DuckDB quyết định cách ghi file."
+    tasks:
+      - en: Explain why min and max statistics skip nothing today.
+        vi: Giải thích vì sao thống kê min và max hiện không bỏ qua được gì.
+      - en: Choose a partition column, a sort order and a row group size that help both queries.
+        vi: Chọn cột partition, thứ tự sắp xếp và kích thước row group có lợi cho cả hai query.
+      - en: Try a partition scheme with too many files, and see what it breaks.
+        vi: Thử một cách partition tạo quá nhiều file và xem nó làm hỏng điều gì.
+    expected:
+      en: Both queries read at most 10 percent of the starter's bytes, with at most 60 files. Bytes come from the Parquet metadata, not from a stopwatch.
+      vi: Cả hai query đọc tối đa 10 phần trăm số byte của bản khởi đầu, với tối đa 60 file. Số byte lấy từ metadata của Parquet, không phải từ đồng hồ bấm giờ.
+    rubric:
+      - en: All four checks pass
+        vi: Cả bốn kiểm tra đều đạt
+      - en: You priced the saving with your own platform's rate
+        vi: Bạn đã quy khoản tiết kiệm ra tiền theo đơn giá nền tảng của mình
+    design:
+      en: New events arrive in time order all day. Which job restores the layout, how often does it run, and when does it cost more than it saves?
+      vi: Sự kiện mới đến theo thứ tự thời gian suốt ngày. Job nào khôi phục bố cục, chạy bao lâu một lần, và khi nào nó tốn hơn phần tiết kiệm được?
+    after:
+      - code:
+          lang: bash
+          title: Terminal
+          code: |-
+            python labs/lab.py start 5-scan-cost  # then edit labs/work/5-scan-cost/layout.sql
+            python labs/lab.py check 5-scan-cost
+      - links:
+          - [{en: Instructions and hints, vi: Hướng dẫn và gợi ý}, "https://github.com/duan-n2d/modern-data-stack/blob/main/labs/5-scan-cost/README.md"]
+          - "#/l22/filter-and-predicate-pushdown-layers-of-skipping"
+    n:
+      en: The small row groups in the solution fit a dataset of a few megabytes. Keep the engine's default for real tables.
+      vi: Row group nhỏ trong lời giải chỉ hợp với tập dữ liệu vài megabyte. Với bảng thật, hãy giữ mặc định của engine.
+  - id: lab-6-the-revenue-report-is-too-high
+    k: lab
+    t:
+      en: "Lab 6: the revenue report is too high"
+      vi: "Lab 6: báo cáo doanh thu cao hơn thực tế"
+    lead:
+      en: Senior, about 60 minutes. Troubleshooting, reconciliation, root cause, repair.
+      vi: Mức Senior, khoảng 60 phút. Xử lý sự cố, đối soát, nguyên nhân gốc, sửa chữa.
+    scenario:
+      en: May revenue is higher than the finance ledger. The night shift copied the ledger into the report so that the dashboard looks right. You are on call.
+      vi: Doanh thu tháng 5 cao hơn sổ cái tài chính. Ca đêm đã chép số từ sổ cái vào báo cáo để dashboard trông có vẻ đúng. Bạn đang trực on-call.
+    input:
+      en: A DuckDB warehouse with bronze, silver, gold, a customer dimension, the ledger and the job history.
+      vi: Một warehouse DuckDB có bronze, silver, gold, dimension khách hàng, sổ cái và lịch sử job.
+    tasks:
+      - en: Find the first layer that is wrong, for each group of days.
+        vi: Với từng nhóm ngày, tìm lớp đầu tiên bị sai.
+      - en: "Write down both root causes in `answers.json`. Two other findings look guilty and are not."
+        vi: "Ghi cả hai nguyên nhân gốc vào `answers.json`. Có hai dấu hiệu khác trông đáng ngờ nhưng vô can."
+      - en: Repair the inputs and rebuild gold, so that the next scheduled run is right without you.
+        vi: Sửa dữ liệu đầu vào và dựng lại gold để lần chạy theo lịch kế tiếp tự đúng mà không cần bạn.
+    expected:
+      en: Gold equals the ledger per day, revenue per segment is right, and it stays right after the nightly job runs again.
+      vi: Gold khớp sổ cái theo từng ngày, doanh thu theo phân khúc đúng, và vẫn đúng sau khi job hằng đêm chạy lại.
+    rubric:
+      - en: All eight checks pass
+        vi: Cả tám kiểm tra đều đạt
+      - en: A ten-line postmortem with one prevention per cause
+        vi: Một postmortem mười dòng, mỗi nguyên nhân có một biện pháp phòng ngừa
+    design:
+      en: Which single check would have caught both causes on the first day, and where would you put it?
+      vi: Kiểm tra duy nhất nào lẽ ra đã bắt được cả hai nguyên nhân ngay ngày đầu, và bạn đặt nó ở đâu?
+    after:
+      - code:
+          lang: bash
+          title: Terminal
+          code: |-
+            python labs/lab.py start 6-revenue-incident  # then edit answers.json and repair.sql
+            python labs/lab.py check 6-revenue-incident
+      - links:
+          - [{en: Instructions and hints, vi: Hướng dẫn và gợi ý}, "https://github.com/duan-n2d/modern-data-stack/blob/main/labs/6-revenue-incident/README.md"]
+          - "#/practice/incidents/the-incident-format-eight-steps"
+    n:
+      en: The starter passes the check that compares totals. That is the lesson. A number that matches is not a pipeline that works.
+      vi: Bản khởi đầu vẫn qua được kiểm tra so tổng. Bài học nằm ở đó. Một con số khớp chưa phải là một pipeline chạy đúng.

@@ -16,7 +16,7 @@ slides:
         tag: must
         p:
           en: Define a metric once, in code, with an owner. Every tool consumes that definition.
-          vi: Định nghĩa một metric một lần, bằng code, có người sở hữu. Mọi công cụ đều dùng định nghĩa đã.
+          vi: Định nghĩa một metric một lần, bằng code, có người sở hữu. Mọi công cụ đều dùng định nghĩa đó.
       - h:
           en: Entities, dimensions, measures
           vi: Entity, dimension, measure
@@ -84,7 +84,7 @@ slides:
         - en: Tool integrations vary; feature availability depends on dbt plan
           vi: Mức tích hợp công cụ khác nhau; tính năng khả dụng phụ thuộc gói dbt
         - en: Part of paid dbt platform plans (check current packaging)
-          vi: Thuộc các gói trả phí của nền tảng dbt (kiểm tra gói hiện hành)
+          vi: Thuộc các gói trả phí của dbt platform (kiểm tra gói hiện hành)
       - - Cube
         - en: Headless semantic layer
           vi: Semantic layer headless
@@ -146,68 +146,67 @@ slides:
     n:
       en: The split is portable (dbt, Cube, AtScale) versus BI-native (LookML, DAX, Tableau). Portable layers cost more to run but reduce lock-in and serve non-BI consumers such as applications and AI agents.
       vi: Ranh giới là portable (dbt, Cube, AtScale) so với gốc BI (LookML, DAX, Tableau). Tầng portable tốn chi phí vận hành hơn nhưng giảm lock-in và phục vụ các consumer ngoài BI như ứng dụng và AI agent.
+    refs:
+      - [dbt Semantic Layer, https://docs.getdbt.com/docs/use-dbt-semantic-layer/dbt-sl]
+    checked: {on: "2026-12-25"}
   - id: deep-dive-defining-metrics-once-with-metricflow
     k: code
     t:
       en: "Deep dive: defining metrics once with MetricFlow"
       vi: "Đào sâu: định nghĩa metric một lần với MetricFlow"
     lead:
-      en: A semantic model describes the grain and the columns; metrics build on its measures.
-      vi: Một semantic model mô tả grain và các cột; metric xây dựng trên các measure của nó.
+      en: A semantic model describes the grain and the columns; metrics aggregate those columns.
+      vi: Một semantic model mô tả grain và các cột; metric tổng hợp các cột đó.
     blocks:
       - lang: yaml
-        title: models/marts/_orders__semantic.yml
+        title: models/marts/_marts__models.yml (dbt 1.12+ and v2)
         code: |-
-          semantic_models:
-            - name: orders
-              description: Order fact table at order grain.
-              model: ref('fct_orders')
-              defaults:
-                agg_time_dimension: ordered_at
-              entities:
+          # Same fct_orders entry as the contract and tests; only the new keys are shown
+          models:
+            - name: fct_orders
+              semantic_model:
+                enabled: true
+                name: orders
+              agg_time_dimension: ordered_at
+              columns:
                 - name: order_id
-                  type: primary
-                - name: customer
-                  type: foreign
-                  expr: customer_id
-              dimensions:
-                - name: ordered_at
-                  type: time
-                  type_params:
-                    time_granularity: day
+                  entity: {type: primary, name: order_id}
+                - name: customer_id
+                  entity: {type: foreign, name: customer}
                 - name: order_status
-                  type: categorical
-              measures:
-                - name: order_total
-                  description: Sum of order amounts.
+                  dimension: {type: categorical}
+                - name: ordered_at
+                  granularity: day
+                  dimension: {type: time}
+              metrics:
+                - name: revenue
+                  label: Revenue
+                  description: Gross revenue from shipped orders. Owner is Finance.
+                  type: simple
                   agg: sum
                   expr: order_amount
-                - name: order_count
+                  filter: |
+                    {{ Dimension('order_id__order_status') }} = 'shipped'
+                - name: shipped_orders
+                  label: Shipped orders
+                  type: simple
                   agg: count
                   expr: order_id
+                  filter: |
+                    {{ Dimension('order_id__order_status') }} = 'shipped'
+                - name: average_order_value
+                  label: Average order value
+                  type: ratio
+                  numerator: revenue
+                  denominator: shipped_orders
 
-          metrics:
-            - name: revenue
-              label: Revenue
-              description: Gross revenue from shipped orders. Owner is Finance.
-              type: simple
-              type_params:
-                measure: order_total
-              filter: |
-                {{ Dimension('order_id__order_status') }} = 'shipped'
-
-            - name: orders
-              label: Orders
-              type: simple
-              type_params:
-                measure: order_count
-
-            - name: average_order_value
-              label: Average order value
-              type: ratio
-              type_params:
-                numerator: revenue
-                denominator: orders
+            # Required by MetricFlow: a model you create with one row per day
+            - name: time_spine_daily
+              time_spine:
+                standard_granularity_column: date_day
+              columns:
+                - name: date_day
+                  granularity: day
     points:
       - h:
           en: Grain first
@@ -233,11 +232,16 @@ slides:
           vi: Spec đang tiến hóa
         tag: senior
         p:
-          en: The configuration format has been changing between releases. Check the docs for your version.
-          vi: Định dạng cấu hình đã thay đổi giữa các bản phát hành. Hãy kiểm tra tài liệu cho phiên bản của bạn.
+          en: "dbt v1.12 moved semantic models under `models:` and replaced measures with simple metrics. `dbt-autofix deprecations --semantic-layer` converts older files."
+          vi: "dbt v1.12 chuyển semantic model vào dưới `models:` và thay measure bằng metric simple. `dbt-autofix deprecations --semantic-layer` chuyển đổi các file cũ."
     n:
-      en: "Read it as a contract: the semantic model says what the table is; the metrics say what the business means. The filter on revenue is the kind of rule that otherwise gets re-implemented in ten dashboards."
-      vi: "Hãy đọc nó như một contract: semantic model nói bảng là gì; các metric nói nghiệp vụ muốn nói gì. Bộ lọc trên revenue là loại quy tắc mà nếu không sẽ bị cài đặt lại trong mười dashboard."
+      en: "Read it as a contract: the semantic model says what the table is; the metrics say what the business means. The filter on revenue is the kind of rule that otherwise gets re-implemented in ten dashboards. A filter on one side of a ratio does not apply to the other, so both sides must count the same orders."
+      vi: "Hãy đọc nó như một contract: semantic model nói bảng là gì; các metric nói nghiệp vụ muốn nói gì. Bộ lọc trên revenue là loại quy tắc mà nếu không sẽ bị cài đặt lại trong mười dashboard. Bộ lọc ở một vế của ratio không áp dụng cho vế kia, nên cả hai vế phải tính trên cùng một tập đơn hàng."
+    refs:
+      - [dbt latest metrics spec, https://docs.getdbt.com/docs/build/latest-metrics-spec]
+      - [MetricFlow time spine, https://docs.getdbt.com/docs/build/metricflow-time-spine]
+      - [dbt ratio metrics, https://docs.getdbt.com/docs/build/ratio]
+    checked: {on: "2026-12-25", applies: "dbt 1.12, dbt 2.0"}
   - id: metricflow-cumulative-derived-and-conversion-metrics
     k: code
     t:
@@ -254,10 +258,8 @@ slides:
             - name: revenue_t30d
               label: Trailing 30-day revenue
               type: cumulative
-              type_params:
-                measure: order_total
-                cumulative_type_params:
-                  window: 30 days
+              input_metric: revenue
+              window: 30 days
       - lang: yaml
         title: "Derived: gross margin from two existing metrics"
         code: |-
@@ -265,11 +267,10 @@ slides:
             - name: gross_margin
               label: Gross margin
               type: derived
-              type_params:
-                expr: revenue - cost
-                metrics:
-                  - name: revenue
-                  - name: cost
+              expr: revenue - cost
+              input_metrics:
+                - name: revenue
+                - name: cost
       - lang: yaml
         title: "Conversion: signup to purchase within 7 days"
         code: |-
@@ -277,19 +278,18 @@ slides:
             - name: signup_to_purchase_7d
               label: Signup-to-purchase conversion (7d)
               type: conversion
-              type_params:
-                conversion_type_params:
-                  entity: user
-                  base_measure: signups
-                  conversion_measure: purchases
-                  window: 7 days
+              entity: user
+              calculation: conversion_rate
+              base_metric: signups          # simple count metrics: agg: count, expr: 1
+              conversion_metric: purchases
+              window: 7 days
     points:
       - h:
           en: Cumulative
           vi: Cumulative
         p:
-          en: Aggregates a measure over a trailing or expanding time window instead of the query's own time grain, which is how “trailing 30-day revenue” stays correct no matter what date range a dashboard asks for.
-          vi: Tổng hợp một measure trên một cửa sổ thời gian trượt hoặc mở rộng thay vì theo time grain của chính query, đó là cách “doanh thu 30 ngày gần nhất” luôn đúng bất kể dashboard hỏi theo khoảng ngày nào.
+          en: Aggregates a metric over a trailing or expanding time window instead of the query's own time grain, which is how “trailing 30-day revenue” stays correct no matter what date range a dashboard asks for.
+          vi: Tổng hợp một metric trên một cửa sổ thời gian trượt hoặc mở rộng thay vì theo time grain của chính query, đó là cách “doanh thu 30 ngày gần nhất” luôn đúng bất kể dashboard hỏi theo khoảng ngày nào.
       - h:
           en: Derived
           vi: Derived
@@ -311,8 +311,13 @@ slides:
           en: Reach for cumulative when the window, not the grain, defines the number; derived when the business logic is arithmetic over existing metrics rather than a new aggregation; conversion only when counting a pair of events on the same entity.
           vi: Dùng cumulative khi cửa sổ thời gian, chứ không phải grain, quyết định con số; dùng derived khi logic nghiệp vụ là phép tính số học trên các metric đã có, không phải một aggregation mới; chỉ dùng conversion khi đang đếm một cặp event trên cùng một entity.
     n:
-      en: "These three complete the type list the previous slide only named. Parameter names such as `cumulative_type_params` and `conversion_type_params` have moved between MetricFlow releases; verify against the dbt Semantic Layer docs for your version."
-      vi: "Ba loại này hoàn thiện danh sách mà slide trước chỉ mới nêu tên. Tên tham số như `cumulative_type_params` và `conversion_type_params` đã thay đổi giữa các bản phát hành MetricFlow; hãy kiểm chứng với tài liệu dbt Semantic Layer theo phiên bản của bạn."
+      en: "These three complete the type list the previous slide only named. These keys follow the dbt 1.12+ spec; older projects nest them under `type_params`. The dbt page on the latest metrics spec explains how to migrate."
+      vi: "Ba loại này hoàn thiện danh sách mà slide trước chỉ mới nêu tên. Các key này theo spec từ dbt 1.12 trở lên; dự án cũ đặt chúng bên trong `type_params`. Trang tài liệu dbt về spec metric mới nhất hướng dẫn cách chuyển đổi."
+    refs:
+      - [dbt latest metrics spec, https://docs.getdbt.com/docs/build/latest-metrics-spec]
+      - [dbt cumulative metrics, https://docs.getdbt.com/docs/build/cumulative]
+      - [dbt conversion metrics, https://docs.getdbt.com/docs/build/conversion]
+    checked: {on: "2026-12-25", applies: "dbt 1.12, dbt 2.0"}
   - id: the-same-idea-in-cube-and-lookml
     k: code
     t:
@@ -421,7 +426,7 @@ slides:
           vi: Dashboard, notebook, ứng dụng và trợ lý AI đều nên gọi cùng các định nghĩa.
     n:
       en: "Most of the work is organizational: choosing owners, resolving conflicting definitions, deprecating duplicates. The tool just makes the decision enforceable."
-      vi: "Phần lớn công việc mang tính tổ chức: chọn owner, giải quyết các định nghĩa mâu thuẫn, deprecate bản trùng lặp. Công cụ chỉ giúp quyết định đã có thể được thực thi."
+      vi: "Phần lớn công việc mang tính tổ chức: chọn owner, giải quyết các định nghĩa mâu thuẫn, deprecate bản trùng lặp. Công cụ chỉ giúp quyết định đó có thể được thực thi."
   - id: common-pitfalls-and-anti-patterns
     k: pit
     t:
@@ -484,7 +489,7 @@ slides:
           vi: Prototype với công cụ và query thật của bạn.
     n:
       en: "The fan-out pitfall deserves attention: it is the most common way a correct-looking metric is wrong."
-      vi: "Cái bẫy fan-out đúng được chú ý: đã là cách phổ biến nhất khiến một metric trông đúng mà thực ra sai."
+      vi: "Cái bẫy fan-out đáng được chú ý: đó là cách phổ biến nhất khiến một metric trông đúng mà thực ra sai."
   - id: what-senior-looks-like-semantic-layer
     k: cards
     t:
@@ -529,7 +534,7 @@ slides:
             vi: Đo mức độ adoption và drift
     n:
       en: "The senior contribution is facilitation: getting finance, product and sales to agree, then encoding it. See section 14."
-      vi: "Đúng góp của senior là điều phối thảo luận: khiến tài chính, sản phẩm và bán hàng đồng thuận, rồi mã hóa nó. Xem mục 14."
+      vi: "Đóng góp của senior là điều phối thảo luận: khiến tài chính, sản phẩm và bán hàng đồng thuận, rồi mã hóa nó. Xem mục 14."
   - id: semantic-layer-lab-governed-metrics-for-bi-and-apis
     k: lab
     t:

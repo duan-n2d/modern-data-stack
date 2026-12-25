@@ -21,8 +21,8 @@ slides:
               en: Duplicates and ordering
               vi: Trùng lặp và thứ tự
             p:
-              en: Replays and retries create duplicates. Keep the LSN and event time, and apply a change only if its LSN is newer than the stored one.
-              vi: Replay và retry tạo bản trùng. Giữ LSN và event time, và chỉ áp dụng thay đổi nếu LSN mới hơn bản đang lưu.
+              en: Replays and retries create duplicates. Keep the LSN and event time in bronze, and let the highest LSN per key win when you rebuild silver.
+              vi: Replay và retry tạo bản trùng. Giữ LSN và event time ở bronze, và để LSN cao nhất của mỗi key thắng khi dựng lại silver.
           - h:
               en: Schema evolution
               vi: Tiến hóa schema
@@ -38,6 +38,9 @@ slides:
     n:
       en: "This follows the CDC lakehouse design from your reference diagram: operational databases, Kafka Connect with Debezium, Kafka with a Schema Registry, streaming ingestion, then bronze, silver and gold. Use Flink or Spark for the streaming step."
       vi: "Kịch bản này theo thiết kế CDC lakehouse trong sơ đồ tham chiếu của bạn: database vận hành, Kafka Connect với Debezium, Kafka với Schema Registry, ingestion streaming, rồi bronze, silver, gold. Dùng Flink hoặc Spark cho bước streaming."
+    refs:
+      - [Debezium PostgreSQL connector, https://debezium.io/documentation/reference/stable/connectors/postgresql.html]
+    checked: {on: "2026-12-25", applies: "Debezium 3.8"}
   - id: scenario-a-implementation-connector-streaming-job-and
     k: code
     t:
@@ -47,6 +50,12 @@ slides:
       en: Capture changes, apply them as upserts, and keep a SQL merge that is safe to rerun for repair.
       vi: Bắt thay đổi, áp dụng như upsert, và giữ một câu merge SQL an toàn khi chạy lại để sửa dữ liệu.
     blocks:
+      - lang: sql
+        title: source_setup.sql (PostgreSQL, run before the connector)
+        code: |-
+          -- Flink fails on an UPDATE event that has no old row
+          ALTER TABLE public.orders REPLICA IDENTITY FULL;
+          ALTER TABLE public.customers REPLICA IDENTITY FULL;
       - lang: json
         title: pg-orders-cdc.json (Debezium PostgreSQL connector)
         code: |-
@@ -66,6 +75,7 @@ slides:
               "publication.name": "dbz_publication",
               "snapshot.mode": "initial",
               "heartbeat.interval.ms": "10000",
+              "time.precision.mode": "connect",
               "key.converter": "io.confluent.connect.avro.AvroConverter",
               "key.converter.schema.registry.url": "http://schema-registry:8081",
               "value.converter": "io.confluent.connect.avro.AvroConverter",
@@ -75,6 +85,9 @@ slides:
       - lang: sql
         title: orders_cdc_to_iceberg.sql (Flink SQL)
         code: |-
+          -- Iceberg commits once per completed checkpoint
+          SET 'execution.checkpointing.interval' = '60s';
+
           CREATE TABLE orders_cdc (
               order_id    BIGINT,
               customer_id BIGINT,
@@ -89,13 +102,17 @@ slides:
               'properties.bootstrap.servers' = 'broker1:9092',
               'properties.group.id' = 'flink-orders-cdc',
               'scan.startup.mode' = 'earliest-offset',
-              'format' = 'debezium-json'
+              'format' = 'debezium-avro-confluent',
+              'debezium-avro-confluent.url' = 'http://schema-registry:8081'
           );
 
           CREATE CATALOG lake WITH (
               'type' = 'iceberg', 'catalog-type' = 'rest',
               'uri' = 'http://polaris:8181/api/catalog', 'warehouse' = 'lake'
           );  -- plus the credentials your catalog requires
+
+          CREATE DATABASE IF NOT EXISTS lake.silver;
+          CREATE DATABASE IF NOT EXISTS lake.bronze;
 
           CREATE TABLE IF NOT EXISTS lake.silver.orders_current (
               order_id BIGINT, customer_id BIGINT, status STRING,
@@ -105,21 +122,61 @@ slides:
 
           INSERT INTO lake.silver.orders_current
           SELECT order_id, customer_id, status, amount, updated_at FROM orders_cdc;
+
+          -- Bronze (second job): every change event, to rebuild silver
+          CREATE TABLE orders_events (
+              `before` ROW<order_id BIGINT>,
+              `after`  ROW<order_id BIGINT, customer_id BIGINT, status STRING,
+                           amount DECIMAL(10, 2), updated_at TIMESTAMP(3)>,
+              `source` ROW<lsn BIGINT, ts_ms BIGINT>,
+              op       STRING
+          ) WITH (
+              'connector' = 'kafka', 'topic' = 'shop.public.orders',
+              'properties.bootstrap.servers' = 'broker1:9092',
+              'properties.group.id' = 'flink-orders-bronze',
+              'scan.startup.mode' = 'earliest-offset',
+              'format' = 'avro-confluent',
+              'avro-confluent.url' = 'http://schema-registry:8081'
+          );
+
+          CREATE TABLE IF NOT EXISTS lake.bronze.orders_cdc (
+              order_id BIGINT, customer_id BIGINT, status STRING,
+              amount DECIMAL(10, 2), updated_at TIMESTAMP(3),
+              op STRING, source_lsn BIGINT,
+              event_ts TIMESTAMP_LTZ(3), ingest_date DATE
+          ) PARTITIONED BY (ingest_date);
+
+          INSERT INTO lake.bronze.orders_cdc
+          SELECT
+              -- a delete has no "after"
+              COALESCE(`after`.order_id, `before`.order_id),
+              `after`.customer_id, `after`.status,
+              `after`.amount, `after`.updated_at,
+              op, `source`.lsn,
+              TO_TIMESTAMP_LTZ(`source`.ts_ms, 3), CURRENT_DATE
+          FROM orders_events;
       - lang: sql
         title: repair_merge.sql (Spark SQL, safe to rerun)
         code: |-
+          -- Stop the silver job first, and wait until bronze has caught up.
+          -- Rank full history, so a stale event loses to a later delete.
+          -- To scan less, filter bronze by order_id, never by ingest_date.
           MERGE INTO lake.silver.orders_current t
           USING (
               SELECT * FROM (
                   SELECT *, ROW_NUMBER() OVER (
                       PARTITION BY order_id ORDER BY source_lsn DESC, event_ts DESC) AS rn
                   FROM lake.bronze.orders_cdc
-                  WHERE ingest_date = current_date()
               ) WHERE rn = 1
           ) s ON t.order_id = s.order_id
           WHEN MATCHED AND s.op = 'd' THEN DELETE
-          WHEN MATCHED AND s.source_lsn > t.source_lsn THEN UPDATE SET *
-          WHEN NOT MATCHED AND s.op <> 'd' THEN INSERT *;
+          WHEN MATCHED THEN UPDATE SET
+              customer_id = s.customer_id, status = s.status,
+              amount = s.amount, updated_at = s.updated_at
+          WHEN NOT MATCHED AND s.op <> 'd' THEN
+              INSERT (order_id, customer_id, status, amount, updated_at)
+              VALUES (s.order_id, s.customer_id, s.status,
+                      s.amount, s.updated_at);
     points:
       - h: Replication slot
         tag: senior
@@ -130,14 +187,14 @@ slides:
           en: Ordering rule
           vi: Quy tắc thứ tự
         p:
-          en: Apply a change only if its source LSN is newer. That makes replays and out-of-order arrivals harmless.
-          vi: Chỉ áp dụng thay đổi nếu source LSN mới hơn. Điều đã làm replay và sự kiện đến sai thứ tự trở nên vô hại.
+          en: "Debezium keys records by primary key, so one order's changes stay in one partition and Flink applies them in log order. The silver job does not compare LSNs. The bronze repair does: the highest `source_lsn` per key wins."
+          vi: "Debezium đặt key theo primary key, nên mọi thay đổi của một đơn nằm chung partition và Flink áp dụng đúng thứ tự log. Job silver không so sánh LSN. Bước sửa từ bronze thì có: `source_lsn` cao nhất của mỗi key thắng."
       - h:
           en: Deletes
           vi: Xóa
         p:
-          en: Capture delete events, not just inserts and updates, or the lake diverges from the source.
-          vi: Phải bắt cả sự kiện delete, không chỉ insert và update, nếu không lake sẽ lệch khỏi nguồn.
+          en: Capture delete events, not just inserts and updates, or the lake diverges from the source. Set `REPLICA IDENTITY FULL` on each captured table, because Flink fails on updates without the old row. The cost is more WAL.
+          vi: Phải bắt cả sự kiện delete, không chỉ insert và update, nếu không lake sẽ lệch khỏi nguồn. Đặt `REPLICA IDENTITY FULL` cho mỗi bảng được bắt, vì Flink báo lỗi khi update không có dòng cũ. Cái giá là nhiều WAL hơn.
       - h:
           en: Versions and secrets
           vi: Phiên bản và secret
@@ -146,8 +203,13 @@ slides:
           en: Connector property names differ between Debezium versions (older ones use `database.server.name`). The password comes from a config provider, never from the file.
           vi: Tên thuộc tính connector khác nhau giữa các phiên bản Debezium (bản cũ dùng `database.server.name`). Mật khẩu lấy từ config provider, không nằm trong file.
     n:
-      en: "Treat these as templates to adapt: hostnames, catalog credentials and the Flink-Iceberg upsert options depend on your versions. The merge statement is the correctness backstop: if the streaming job ever misbehaves, re-running it repairs silver from bronze."
-      vi: "Hãy coi đây là mẫu để điều chỉnh: hostname, credential của catalog và các tùy chọn upsert Flink-Iceberg phụ thuộc phiên bản. Câu merge là chốt chặn tính đúng: nếu job streaming có lúc hoạt động sai, chạy lại nó sẽ sửa silver từ bronze."
+      en: "Treat these as templates to adapt: hostnames, catalog credentials and the Flink-Iceberg upsert options depend on your versions. The merge statement is the correctness backstop: if the streaming job ever misbehaves, re-running it repairs silver from bronze. After a full replay silver may briefly show an older state, then it converges. `time.precision.mode: connect` sends timestamps as epoch milliseconds, which is what Flink's Avro format expects for `TIMESTAMP(3)`. This assumes `updated_at` is a timestamp without time zone. A `timestamptz` column arrives as text, so declare it `STRING` and parse it. Compare `max(updated_at)` with the source at millisecond precision. Lab 1 in `labs/` runs the delete and replay cases locally; it merges one batch at a time without the full history, so it keeps deleted orders as rows with their LSN."
+      vi: "Hãy coi đây là mẫu để điều chỉnh: hostname, credential của catalog và các tùy chọn upsert Flink-Iceberg phụ thuộc phiên bản. Câu merge là chốt chặn tính đúng: nếu job streaming có lúc hoạt động sai, chạy lại nó sẽ sửa silver từ bronze. Sau khi replay toàn bộ, silver có thể tạm hiện trạng thái cũ rồi hội tụ. `time.precision.mode: connect` gửi timestamp dưới dạng mili giây epoch, đúng kiểu mà định dạng Avro của Flink cần cho `TIMESTAMP(3)`. Cách này giả định `updated_at` là timestamp không có múi giờ. Cột `timestamptz` đến dưới dạng chuỗi, nên hãy khai báo `STRING` rồi parse. Khi so `max(updated_at)` với nguồn, hãy so ở độ chính xác mili giây. Lab 1 trong `labs/` chạy các trường hợp delete và replay trên máy của bạn; lab merge từng batch mà không có toàn bộ lịch sử, nên giữ đơn đã xóa dưới dạng dòng kèm LSN."
+    refs:
+      - [Flink Debezium format, https://nightlies.apache.org/flink/flink-docs-stable/docs/connectors/table/formats/debezium/]
+      - [Debezium PostgreSQL connector, https://debezium.io/documentation/reference/stable/connectors/postgresql.html]
+      - [Iceberg Flink writes, https://iceberg.apache.org/docs/latest/flink-writes/]
+    checked: {on: "2026-12-25", applies: "Debezium 3.8, Flink 2.3, Iceberg 1.12"}
   - id: scenario-a-failure-simulations
     k: table
     t:
@@ -185,38 +247,42 @@ slides:
           vi: Xóa slot rồi khởi động lại connector
         - en: Connector fails; a re-snapshot is needed
           vi: Connector lỗi; cần snapshot lại
-        - en: Re-snapshot, then reconcile; alert on slot absence
-          vi: Snapshot lại rồi đối soát; cảnh báo khi mất slot
+        - en: "Re-snapshot into a new topic with empty bronze and silver, then reconcile. Deletes during the gap leave no event. Alert on slot absence"
+          vi: "Snapshot lại vào topic mới với bronze và silver trống, rồi đối soát. Các lần xóa trong khoảng gián đoạn không để lại sự kiện. Cảnh báo khi mất slot"
       - - en: Schema change
           vi: Đổi schema
         - en: Add a nullable column, then try a rename
           vi: Thêm cột nullable, sau đó thử đổi tên
-        - en: Add succeeds; rename is rejected or handled by a mapping
-          vi: Thêm thành công; đổi tên bị từ chối hoặc xử lý bằng mapping
-        - en: Schema Registry compatibility result; Iceberg schema history
-          vi: Kết quả tương thích của Schema Registry; lịch sử schema Iceberg
+        - en: Add succeeds. Renaming a nullable column also passes the registry, even in FULL mode; the old column then silently turns NULL for changed rows
+          vi: Thêm thành công. Đổi tên một cột nullable cũng qua được registry, kể cả chế độ FULL; cột cũ sau đó âm thầm thành NULL ở các dòng có thay đổi
+        - en: Null rate of the old column; Schema Registry compatibility result; Iceberg schema history
+          vi: Tỷ lệ NULL của cột cũ; kết quả tương thích của Schema Registry; lịch sử schema Iceberg
       - - en: Out-of-order and late events
           vi: Sự kiện sai thứ tự và đến trễ
         - en: Replay older events after newer ones
           vi: Phát lại sự kiện cũ sau sự kiện mới
-        - en: Older events do not overwrite newer state
-          vi: Sự kiện cũ không ghi đè trạng thái mới
-        - en: Compare LSN and updated_at of final rows
-          vi: So sánh LSN và updated_at của các dòng cuối
+        - en: A full replay converges to the same final state. A single old event appended to the topic does overwrite silver until the bronze repair runs
+          vi: Replay toàn bộ hội tụ về cùng trạng thái cuối. Một sự kiện cũ ghi thêm vào topic sẽ ghi đè silver cho đến khi chạy bước sửa từ bronze
+        - en: Compare silver with the highest-LSN row per key in bronze
+          vi: So silver với dòng có LSN cao nhất của mỗi key trong bronze
       - - en: Poison record
           vi: Record độc
         - en: Inject a malformed event
           vi: Chèn một sự kiện sai định dạng
-        - en: Job routes it to a dead-letter topic and continues
-          vi: Job chuyển nó sang dead-letter topic và chạy tiếp
-        - en: Dead-letter count and alert
-          vi: Số lượng dead-letter và cảnh báo
+        - en: The Flink SQL job fails and keeps restarting on the same offset, because this format cannot skip a bad record
+          vi: Job Flink SQL lỗi và cứ khởi động lại ở cùng offset, vì định dạng này không bỏ qua được record hỏng
+        - en: Restart count and the offset in the exception
+          vi: Số lần restart và offset trong exception
     cap:
       en: Run each failure on purpose. A pipeline that was never broken in testing will break in production.
       vi: Hãy cố ý chạy từng sự cố. Pipeline chưa từng bị phá khi test sẽ hỏng ở production.
     n:
-      en: "Verification always uses the same instrument: a reconciliation query comparing the source and the lake."
-      vi: "Việc kiểm chứng luôn dùng cùng một công cụ: query đối soát so nguồn với lake."
+      en: "Verification always uses the same instrument: a reconciliation query comparing the source and the lake. To the registry a rename looks like one optional field removed and another added; in the default BACKWARD mode only a new required field without a default is rejected, and FULL also rejects removing a required field. After a lost slot, do not repair from the old bronze: rows from an incremental snapshot have no LSN to rank. To continue past a poison record, decode raw bytes in a DataStream job and send failures to a dead-letter topic through a side output, then alert on the dead-letter count."
+      vi: "Việc kiểm chứng luôn dùng cùng một công cụ: query đối soát so nguồn với lake. Với registry, đổi tên giống như bỏ một field tùy chọn và thêm một field tùy chọn khác; ở chế độ BACKWARD mặc định, chỉ field bắt buộc mới không có default mới bị từ chối; FULL còn từ chối cả việc bỏ một field bắt buộc. Sau khi mất slot, đừng sửa từ bronze cũ: các dòng từ incremental snapshot không có LSN để xếp hạng. Để chạy tiếp khi gặp record độc, hãy giải mã byte thô trong job DataStream và chuyển record lỗi sang dead-letter topic qua side output, rồi cảnh báo theo số lượng dead-letter."
+    refs:
+      - [Flink Debezium format, https://nightlies.apache.org/flink/flink-docs-stable/docs/connectors/table/formats/debezium/]
+      - [Schema Registry schema evolution, https://docs.confluent.io/platform/current/schema-registry/fundamentals/schema-evolution.html]
+    checked: {on: "2026-12-25", applies: "Flink 2.4"}
   - id: scenario-a-lab-performance-test-and-design-review
     k: lab
     t:

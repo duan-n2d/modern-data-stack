@@ -212,7 +212,7 @@ slides:
         tag: senior
         p:
           en: Report effect size and uncertainty, and ask whether the lift is worth the cost.
-          vi: Báo cáo effect size và độ bất định, và hỏi xem mức lift có đúng với chi phí không.
+          vi: Báo cáo effect size và độ bất định, và hỏi xem mức lift có đáng với chi phí không.
     n:
       en: The sample-size calculation is the part most teams skip. The analysis step is short; the discipline is in the design. Mention variance reduction methods such as CUPED as a later optimization.
       vi: Tính sample size là phần hầu hết các team bỏ qua. Bước phân tích thì ngắn; kỷ luật nằm ở thiết kế. Đề cập các phương pháp giảm phương sai như CUPED như một tối ưu hóa về sau.
@@ -783,7 +783,7 @@ slides:
           vi: Không tái lập và không deploy được.
         fix:
           en: Version code, track runs, package inference.
-          vi: Version code, theo dõi run, đúng gói inference.
+          vi: Version code, theo dõi run, đóng gói inference.
       - bad:
           en: Reporting the p-value without the effect size.
           vi: Báo cáo p-value mà không có effect size.

@@ -716,7 +716,8 @@ slides:
           vi: Lớp storage
         - en: Holds the physical bytes durably and cheaply; knows nothing about tables
           vi: Giữ các byte vật lý một cách bền vững và rẻ; không biết gì về bảng
-        - S3, GCS, ADLS, MinIO; Parquet, ORC, Avro files
+        - en: S3, GCS, ADLS, S3-compatible stores; Parquet, ORC, Avro files
+          vi: S3, GCS, ADLS, kho tương thích S3; file Parquet, ORC, Avro
         - en: Object stores have no rename or multi-file atomicity, and request costs add up with small files
           vi: Object store không có rename hay atomic trên nhiều file, và chi phí request tăng nhanh khi có nhiều file nhỏ
       - - en: Storage abstraction
@@ -753,6 +754,9 @@ slides:
     n:
       en: "Walk bottom up. The storage layer is dumb and cheap. The storage abstraction is why Iceberg can list exact files from metadata instead of scanning folders, which matters on object stores. The transactional layer is where ACID comes from, the catalog is the one place that must be strongly consistent, and the compute layer becomes replaceable. That replaceability is the whole point of decoupled architecture."
       vi: "Đi từ dưới lên. Lớp storage đơn giản và rẻ. Storage abstraction là lý do Iceberg có thể liệt kê chính xác file từ metadata thay vì quét thư mục, điều rất quan trọng trên object store. Lớp transaction là nơi tạo ra ACID, catalog là nơi duy nhất phải nhất quán mạnh, và lớp compute trở nên có thể thay thế. Khả năng thay thế đó chính là mục đích của kiến trúc tách rời."
+    refs:
+      - [MinIO repository, https://github.com/minio/minio]
+    checked: {on: "2026-12-25"}
   - id: optimistic-concurrency-and-snapshot-isolation
     k: code
     t:
@@ -849,8 +853,8 @@ slides:
         - en: Branch hygiene and merge conflicts become your job; smaller community than Polaris
           vi: Việc dọn branch và xung đột merge trở thành việc của bạn; cộng đồng nhỏ hơn Polaris
       - - Apache Polaris
-        - en: Iceberg REST catalog server, incubating at Apache (started at Snowflake)
-          vi: Server catalog Iceberg REST, đang ươm tạo ở Apache (khởi đầu từ Snowflake)
+        - en: Iceberg REST catalog server, an Apache top-level project since February 2026 (started at Snowflake)
+          vi: Server catalog Iceberg REST, là top-level project của Apache từ tháng 2/2026 (khởi đầu từ Snowflake)
         - en: Standard REST API for any engine; RBAC on catalogs, namespaces and tables; credential vending
           vi: REST API chuẩn cho mọi engine; RBAC trên catalog, namespace và bảng; cấp phát credential
         - en: Iceberg-focused; table-level branches only, no cross-table Git workflow like Nessie
@@ -858,8 +862,8 @@ slides:
       - - Unity Catalog OSS
         - en: Open-sourced version of Databricks' catalog, under the Linux Foundation
           vi: Phiên bản mã nguồn mở của catalog Databricks, thuộc Linux Foundation
-        - en: Governs tables, files (volumes), functions and ML models in one namespace; Delta-first with Iceberg REST reads
-          vi: Quản trị bảng, file (volume), function và ML model trong một namespace; ưu tiên Delta và đọc được qua Iceberg REST
+        - en: Governs tables, files (volumes), functions and ML models in one namespace; Delta-first, with Iceberg REST create, read, write, rename and drop since 0.7
+          vi: Quản trị bảng, file (volume), function và ML model trong một namespace; ưu tiên Delta, và từ bản 0.7 hỗ trợ tạo, đọc, ghi, đổi tên và xóa bảng Iceberg qua Iceberg REST
         - en: The OSS release trails the managed Databricks product in features
           vi: Bản OSS đi sau sản phẩm Databricks managed về tính năng
       - - Apache Gravitino
@@ -875,6 +879,10 @@ slides:
     n:
       en: "Position them, do not rank them. Hive Metastore and Glue are where most companies start. Nessie answers “I want Git for data”. Polaris answers “I want a neutral, standard Iceberg catalog with RBAC”. Unity Catalog answers “I want governance of tables, files and models together”. Gravitino answers “I already have many catalogs and want one metadata view over them”. Feature details move fast; confirm against current releases."
       vi: "Định vị chúng, đừng xếp hạng. Hive Metastore và Glue là nơi đa số công ty bắt đầu. Nessie trả lời câu “tôi muốn Git cho dữ liệu”. Polaris trả lời “tôi muốn một catalog Iceberg trung lập, chuẩn, có RBAC”. Unity Catalog trả lời “tôi muốn quản trị bảng, file và model cùng nhau”. Gravitino trả lời “tôi đã có nhiều catalog và muốn một góc nhìn metadata thống nhất”. Chi tiết tính năng thay đổi nhanh; hãy xác nhận với các bản phát hành hiện tại."
+    refs:
+      - [Polaris graduation, https://polaris.apache.org/blog/2026/02/19/apache-polaris-graduates-to-top-level-project/]
+      - [Unity Catalog 0.7.0 release notes, https://github.com/unitycatalog/unitycatalog/releases/tag/v0.7.0]
+    checked: {on: "2026-12-25", applies: "Polaris 1.9, Unity Catalog OSS 0.7"}
   - id: write-audit-publish-with-iceberg-branches-and-nessie
     k: code
     t:
@@ -1014,7 +1022,7 @@ slides:
               table      => 'web.events',
               strategy   => 'sort',
               sort_order => 'zorder(customer_id, device_id)',
-              where      => 'event_date >= date ''2026-11-10'''
+              where      => "event_date >= date '2026-11-10'"
           );
     points:
       - h:
@@ -1043,8 +1051,12 @@ slides:
           en: A plain sort when one column dominates filters; Delta liquid clustering or Hilbert curves when you want incremental, more even clustering.
           vi: Sort thông thường khi một cột chiếm ưu thế trong filter; liquid clustering của Delta hoặc đường cong Hilbert khi muốn clustering tăng dần và đều hơn.
     n:
-      en: "Measure it: compare files scanned for a typical filter before and after. Z-ordering on a column nobody filters on is pure cost. Restrict rewrites to recent or hot partitions, as in both examples."
-      vi: "Hãy đo lường: so sánh số file phải scan với một filter điển hình trước và sau. Z-ordering trên cột không ai filter là chi phí thuần túy. Giới hạn việc ghi lại ở các partition gần đây hoặc nóng, như trong cả hai ví dụ."
+      en: "Measure it: compare files scanned for a typical filter before and after. Z-ordering on a column nobody filters on is pure cost. Restrict rewrites to recent or hot partitions, as in both examples. The Iceberg filter is in double quotes because Spark 3.5 and 4.0 do not read a doubled single quote as an escape."
+      vi: "Hãy đo lường: so sánh số file phải scan với một filter điển hình trước và sau. Z-ordering trên cột không ai filter là chi phí thuần túy. Giới hạn việc ghi lại ở các partition gần đây hoặc nóng, như trong cả hai ví dụ. Filter của Iceberg đặt trong dấu ngoặc kép vì Spark 3.5 và 4.0 không coi hai dấu nháy đơn liền nhau là ký tự escape."
+    refs:
+      - [Iceberg Spark procedures, https://iceberg.apache.org/docs/latest/spark-procedures/#rewrite_data_files]
+      - [Spark SQL literals, https://spark.apache.org/docs/latest/sql-ref-literals.html]
+    checked: {on: "2026-12-25", applies: "Spark 3.5–4.1, Iceberg 1.12"}
   - id: apache-paimon-streaming-lakehouse-format
     k: code
     t:
@@ -1199,15 +1211,19 @@ slides:
           en: Feed an incremental merge into a downstream silver or gold table, or a streaming sink, without rescanning the whole source table on every run.
           vi: Nạp một merge incremental vào bảng silver hay gold phía sau, hoặc vào một streaming sink, mà không phải quét lại toàn bộ bảng nguồn mỗi lần chạy.
       - h:
-          en: Iceberg has no built-in equivalent
-          vi: Iceberg không có tính năng tương đương tích hợp sẵn
+          en: Iceberg computes changes from snapshots
+          vi: Iceberg tính thay đổi từ các snapshot
         tag: senior
         p:
-          en: Iceberg exposes snapshots and metadata tables, but no native row-level before/after changelog. CDC on Iceberg is usually derived by diffing two snapshots or relying on an engine-specific change-log extension.
-          vi: Iceberg cung cấp snapshot và các bảng metadata, nhưng không có changelog trước/sau ở mức dòng được tích hợp sẵn. CDC trên Iceberg thường phải tự suy ra bằng cách so sánh hai snapshot, hoặc dựa vào một phần mở rộng changelog riêng của engine.
+          en: "Iceberg has no change-feed property to enable. In Spark, `CALL lake.system.create_changelog_view(table => 'sales.orders', identifier_columns => array('order_id'))` builds a view over the retained snapshots, with `_change_type` INSERT, DELETE, UPDATE_BEFORE or UPDATE_AFTER. As of Iceberg 1.12 it fails if a snapshot in the range has delete files, so it suits append-only and copy-on-write tables."
+          vi: "Iceberg không có property nào để bật change feed. Trong Spark, `CALL lake.system.create_changelog_view(table => 'sales.orders', identifier_columns => array('order_id'))` tạo một view trên các snapshot còn được giữ, với `_change_type` là INSERT, DELETE, UPDATE_BEFORE hoặc UPDATE_AFTER. Tính đến Iceberg 1.12, thủ tục này báo lỗi nếu một snapshot trong khoảng đọc có delete file, nên phù hợp với bảng append-only và copy-on-write."
     n:
       en: "Contrast with the WAP and snapshot slides: those let you inspect a whole version; CDF lets a consumer ask only for what changed since the last version it saw, which is the building block for incremental downstream pipelines. Property and function names are Delta's; check your runtime version for exact support."
       vi: "So sánh với các slide về WAP và snapshot: những slide đó cho phép xem toàn bộ một version; CDF cho phép consumer chỉ hỏi những gì đã thay đổi kể từ version cuối họ đã thấy, đây chính là viên gạch nền cho các pipeline downstream kiểu incremental. Tên property và function thuộc về Delta; hãy kiểm tra phiên bản runtime của bạn để biết mức hỗ trợ chính xác."
+    refs:
+      - [Iceberg change data capture, https://iceberg.apache.org/docs/latest/spark-procedures/#change-data-capture]
+      - [Iceberg 1.12 changelog scan (source), https://github.com/apache/iceberg/blob/apache-iceberg-1.12.0/core/src/main/java/org/apache/iceberg/BaseIncrementalChangelogScan.java]
+    checked: {on: "2026-12-25", applies: "Iceberg 1.12"}
   - id: open-data-architecture-and-zero-copy
     k: cards
     t:
@@ -1255,11 +1271,16 @@ slides:
           vi: Cạm bẫy
         tag: senior
         p:
-          en: Cross-region or cross-cloud reads still pay egress; clones pin old files and block cleanup; shared tables need shared governance, or “one copy” becomes one ungoverned copy.
-          vi: Đọc xuyên region hay xuyên cloud vẫn tốn phí egress; clone giữ lại file cũ và chặn dọn dẹp; bảng dùng chung cần quản trị chung, nếu không “một bản sao” sẽ thành một bản sao không được quản trị.
+          en: Cross-region or cross-cloud reads still pay egress. Snowflake clones and Iceberg branches or tags keep old files alive and delay cleanup; outside Unity Catalog, VACUUM on a Delta source can break its shallow clones. Shared tables need shared governance, or “one copy” becomes one ungoverned copy.
+          vi: Đọc xuyên region hay xuyên cloud vẫn tốn phí egress. Clone của Snowflake và branch hoặc tag của Iceberg giữ lại file cũ và làm chậm việc dọn dẹp; ngoài Unity Catalog, VACUUM trên bảng Delta nguồn có thể làm hỏng các shallow clone của nó. Bảng dùng chung cần quản trị chung, nếu không “một bản sao” sẽ thành một bản sao không được quản trị.
     n:
-      en: "Link this to the open data stack slide in the formats layer: that slide is about choosing composable tools, this one is about the data contract underneath them. Zero-copy is a goal, not a guarantee; count the copies that remain, such as BI extracts and feature stores."
-      vi: "Liên hệ với slide open data stack ở layer về định dạng: slide đó nói về việc chọn công cụ có thể ghép nối, slide này nói về hợp đồng dữ liệu bên dưới chúng. Zero-copy là mục tiêu, không phải cam kết; hãy đếm các bản sao còn lại, như BI extract và feature store."
+      en: "Link this to the open data stack slide in the formats layer: that slide is about choosing composable tools, this one is about the data contract underneath them. Zero-copy is a goal, not a guarantee; count the copies that remain, such as BI extracts and feature stores. A Delta shallow clone does not protect its source files: VACUUM on the source can delete files the clone still needs, and reads then fail with FileNotFoundException. Unity Catalog tracks clones and avoids this."
+      vi: "Liên hệ với slide open data stack ở layer về định dạng: slide đó nói về việc chọn công cụ có thể ghép nối, slide này nói về hợp đồng dữ liệu bên dưới chúng. Zero-copy là mục tiêu, không phải cam kết; hãy đếm các bản sao còn lại, như BI extract và feature store. Shallow clone của Delta không bảo vệ file nguồn: VACUUM trên bảng nguồn có thể xóa file mà clone vẫn cần, và khi đó lệnh đọc báo lỗi FileNotFoundException. Unity Catalog theo dõi các clone nên tránh được việc này."
+    refs:
+      - [Delta Lake shallow clone, https://docs.delta.io/delta-utility/#shallow-clone-a-delta-table]
+      - [Unity Catalog shallow clones, https://docs.databricks.com/aws/en/tables/operations/clone-unity-catalog]
+      - [Snowflake clone storage, https://docs.snowflake.com/en/user-guide/tables-storage-considerations]
+    checked: {on: "2026-12-25"}
   - id: the-future-of-the-data-lakehouse
     k: cards
     t:

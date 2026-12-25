@@ -57,8 +57,8 @@ slides:
           vi: Artifact
         - en: run_results.json, catalog.json and generated docs
           vi: run_results.json, catalog.json và docs được sinh ra
-      - - en: dbt Cloud (optional)
-          vi: dbt Cloud (tùy chọn)
+      - - en: dbt platform (optional, formerly dbt Cloud)
+          vi: dbt platform (tùy chọn, trước là dbt Cloud)
         - en: Hosted IDE, scheduler, CI, catalog and semantic layer
           vi: IDE hosted, scheduler, CI, catalog và semantic layer
     flow:
@@ -83,11 +83,15 @@ slides:
         vi: Giữ artifact production để CI có thể dùng `state:modified+` và `--defer`.
       - en: Python models run on the platform’s Python runtime, not in dbt itself.
         vi: Python model chạy trên Python runtime của nền tảng, không chạy trong chính dbt.
-      - en: The engine is evolving (for example the Fusion engine). Check compatibility for your adapter and version.
-        vi: Engine đang tiến hóa (ví dụ Fusion engine). Hãy kiểm tra khả năng tương thích với adapter và phiên bản của bạn.
+      - en: dbt v2 (Rust, formerly the Fusion engine) has been generally available since September 2026 and is what `pip install dbt` installs. Check adapter and package support before upgrading.
+        vi: dbt v2 (Rust, trước là Fusion engine) đã phát hành chính thức từ tháng 9/2026 và là bản mà `pip install dbt` cài đặt. Hãy kiểm tra adapter và package có hỗ trợ chưa trước khi nâng cấp.
     n:
-      en: "Run through `dbt build` step by step. Then explain Slim CI as comparing two manifests: the one in production and the one in the pull request."
-      vi: "Đi qua `dbt build` từng bước. Sau đó giải thích Slim CI là việc so sánh hai manifest: manifest ở production và manifest trong pull request."
+      en: "Run through `dbt build` step by step. Then explain Slim CI as comparing two manifests: the one in production and the one in the pull request. dbt Core v1 is still supported, with 1.13 planned as its last minor version."
+      vi: "Đi qua `dbt build` từng bước. Sau đó giải thích Slim CI là việc so sánh hai manifest: manifest ở production và manifest trong pull request. dbt Core v1 vẫn được hỗ trợ, và 1.13 dự kiến là bản minor cuối cùng."
+    refs:
+      - [dbt v2 upgrade guide, https://docs.getdbt.com/docs/dbt-versions/dbt-upgrade/upgrading-to-v2]
+      - [dbt licensing FAQ, https://www.getdbt.com/licenses-faq]
+    checked: {on: "2026-12-25", applies: "dbt 1.12, dbt 2.0"}
   - id: dbt-internals-the-graph-selection-and-state-comparison
     k: code
     mod: [internals]
@@ -105,7 +109,11 @@ slides:
           dbt ls --select +fct_orders                       # a model and everything upstream
           dbt ls --select tag:daily,config.materialized:incremental
           dbt build --select state:modified+ --defer --state ./prod-artifacts
-          dbt build --select result:error+ --state ./target   # rerun failures and their children
+          dbt retry                                         # rerun the last command from the point of failure
+
+          # The same with explicit state: copy the artifacts first, because every run overwrites target/
+          mkdir -p last-run && cp target/manifest.json target/run_results.json last-run/
+          dbt build --select result:error result:fail result:skipped --state ./last-run
       - lang: python
         title: inspect_manifest.py
         code: |-
@@ -148,6 +156,10 @@ slides:
     n:
       en: "Selector syntax and artifact fields evolve with dbt versions. The manifest is a rich data source: observability tools and lineage extractors read it."
       vi: "Cú pháp selector và trường artifact thay đổi theo phiên bản dbt. Manifest là nguồn dữ liệu phong phú: công cụ observability và công cụ trích lineage đọc nó."
+    refs:
+      - [dbt state comparison caveats, https://docs.getdbt.com/reference/node-selection/state-comparison-caveats]
+      - [dbt retry, https://docs.getdbt.com/reference/commands/retry]
+    checked: {on: "2026-12-25", applies: "dbt 1.12, dbt 2.0"}
   - id: dbt-troubleshooting-symptoms-to-fixes
     k: table
     mod: [troubleshooting]
@@ -215,7 +227,7 @@ slides:
       vi: "`target/run_results.json` và `target/compiled` trả lời hầu hết câu hỏi “đã chạy gì và thế nào”."
     n:
       en: "Teach learners to open the compiled SQL: a surprising number of dbt bugs are bugs in the rendered SQL, not in dbt."
-      vi: "Dạy người học mở SQL đã compile: số lượng bug dbt thật ra là bug trong SQL đã render, không phải trong dbt, nhiều đúng ngạc nhiên."
+      vi: "Dạy người học mở SQL đã compile: số lượng bug dbt thật ra là bug trong SQL đã render, không phải trong dbt, nhiều đáng ngạc nhiên."
   - id: dbt-lab-a-tested-incremental-contract-backed-project
     k: lab
     mod: [lab]
@@ -254,7 +266,7 @@ slides:
         vi: CI chỉ chạy phần đã đổi
     design:
       en: Design the project structure, ownership and contract policy for ten teams contributing to one dbt project.
-      vi: Thiết kế cấu trúc dự án, quyền sở hữu và chính sách contract cho mười đội cùng đúng góp vào một dự án dbt.
+      vi: Thiết kế cấu trúc dự án, quyền sở hữu và chính sách contract cho mười đội cùng đóng góp vào một dự án dbt.
     n:
       en: "Assess the reconciliation between incremental and full-refresh results: it reveals whether the logic is safe."
       vi: "Đánh giá việc đối soát giữa kết quả incremental và full-refresh: nó cho thấy logic có an toàn hay không."

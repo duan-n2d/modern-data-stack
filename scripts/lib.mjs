@@ -1,13 +1,16 @@
 // Shared by build, validate and check-links: find the source files, parse the YAML content,
 // and load the deck engine in a sandbox so slides can be rendered without a browser.
+import { realpathSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
 import YAML from 'yaml';
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const src = resolve(root, 'src');
+/* True for the script that was started, not for one that was imported. Pass import.meta.url. */
+export const isMain = (url) => url === pathToFileURL(realpathSync(process.argv[1])).href;
 
 const read = async (rel) => (await readFile(resolve(src, rel), 'utf8')).replace(/\r\n/g, '\n');
 

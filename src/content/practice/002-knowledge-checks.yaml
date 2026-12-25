@@ -1,0 +1,448 @@
+practice:
+  id: checks
+  name:
+    en: Knowledge checks
+    vi: Kiểm tra kiến thức
+  color: "#6D28D9"
+slides:
+  - id: check-ingestion-and-cdc
+    k: quiz
+    t:
+      en: "Knowledge check: ingestion and CDC"
+      vi: "Kiểm tra kiến thức: ingestion và CDC"
+    lead:
+      en: Three situations from real pipelines. Choose what you would do, then read why.
+      vi: Ba tình huống từ pipeline thực tế. Chọn cách bạn sẽ làm, rồi đọc lý do.
+    questions:
+      - id: resurrected-delete
+        q:
+          en: Your merge deletes the row when a delete event arrives. After a replay, some deleted customers are back. What fixes it?
+          vi: Câu merge của bạn xóa dòng khi có sự kiện delete. Sau một lần phát lại, vài khách hàng đã xóa xuất hiện trở lại. Cách nào sửa được?
+        options:
+          - en: Run the merge twice after every replay
+            vi: Chạy merge hai lần sau mỗi lần phát lại
+          - en: Keep a deleted marker with its log position
+            vi: Giữ dấu đã xóa kèm vị trí log
+          - en: Compare `updated_at` instead of the log position
+            vi: So sánh `updated_at` thay cho vị trí log
+        answer: 2
+        why:
+          en: Once the row is gone, an old event looks like a new customer. A stored delete with its position lets you reject every older event.
+          vi: Khi dòng đã mất, một sự kiện cũ trông giống khách hàng mới. Lưu lại lệnh xóa cùng vị trí của nó giúp bạn từ chối mọi sự kiện cũ hơn.
+        slide: practice/labs/lab-1-apply-a-change-log
+      - id: missing-hard-deletes
+        q:
+          en: You load new rows with `WHERE updated_at > last_run`. Counts in the warehouse are slowly growing above the source. What is the most likely reason?
+          vi: Bạn nạp dòng mới bằng `WHERE updated_at > last_run`. Số dòng trong warehouse dần vượt nguồn. Lý do nào dễ xảy ra nhất?
+        options:
+          - en: Hard deletes in the source are invisible to this query
+            vi: Query này không nhìn thấy các lần hard delete ở nguồn
+          - en: Rows with a null `updated_at` in the source are never loaded
+            vi: Dòng có `updated_at` null ở nguồn không bao giờ được nạp
+          - en: The query runs too often
+            vi: Query chạy quá thường xuyên
+        answer: 1
+        why:
+          en: A deleted row has no `updated_at` to find. Use log-based CDC, or compare the full set of keys on a schedule.
+          vi: Dòng đã bị xóa không còn `updated_at` để tìm. Dùng CDC dựa trên log, hoặc định kỳ so sánh toàn bộ tập key.
+        slide: l02/deep-dive-incremental-idempotent-loading
+      - id: backfill-without-doubles
+        q:
+          en: You must reload 90 days of orders while the daily job keeps running. Which plan cannot double-count?
+          vi: Bạn phải nạp lại 90 ngày đơn hàng trong khi job hằng ngày vẫn chạy. Kế hoạch nào không thể đếm trùng?
+        options:
+          - en: Append the 90 days, then remove duplicates at the end
+            vi: Append 90 ngày rồi khử trùng ở cuối
+          - en: Replace one day at a time, each in its own transaction
+            vi: Thay thế từng ngày một, mỗi ngày trong một transaction riêng
+          - en: Stop the daily job and append the 90 days at night
+            vi: Dừng job hằng ngày rồi append 90 ngày vào ban đêm
+        answer: 2
+        why:
+          en: Replacing a whole day gives the same result however often it runs. With an append, readers see doubled days until the cleanup, and a retry doubles them again.
+          vi: Thay cả ngày cho cùng một kết quả dù chạy bao nhiêu lần. Với append, người đọc thấy số gấp đôi cho đến khi dọn xong, và một lần retry lại nhân đôi tiếp.
+        slide: practice/labs/lab-3-publish-a-day-safely
+    n:
+      en: Ask learners to argue for the wrong options as well. Each of them is a mistake that somebody has made in production.
+      vi: Hãy yêu cầu người học thử bảo vệ cả các phương án sai. Mỗi phương án đều là lỗi mà ai đó từng mắc ở production.
+  - id: check-stream-processing
+    k: quiz
+    t:
+      en: "Knowledge check: stream processing"
+      vi: "Kiểm tra kiến thức: xử lý stream"
+    questions:
+      - id: slot-fills-disk
+        q:
+          en: The CDC connector for a PostgreSQL source stopped on Friday. On Monday the disk of the source database is almost full. Why?
+          vi: Connector CDC cho nguồn PostgreSQL dừng từ thứ Sáu. Thứ Hai, đĩa của database nguồn gần đầy. Vì sao?
+        options:
+          - en: Kafka wrote its log segments to the source server
+            vi: Kafka ghi các log segment của nó lên máy chủ nguồn
+          - en: PostgreSQL started a new snapshot of all tables
+            vi: PostgreSQL bắt đầu một snapshot mới cho mọi bảng
+          - en: The replication slot keeps every WAL file that the connector has not confirmed
+            vi: Replication slot giữ mọi file WAL mà connector chưa xác nhận
+        answer: 3
+        why:
+          en: A logical slot protects its consumer by keeping WAL. Alert on slot lag, and consider `max_slot_wal_keep_size`. With that limit the source survives, but a slot that falls too far behind is lost and needs a new snapshot.
+          vi: Logical slot bảo vệ consumer bằng cách giữ WAL. Hãy cảnh báo theo độ trễ của slot và cân nhắc `max_slot_wal_keep_size`. Với giới hạn này nguồn vẫn sống, nhưng slot tụt quá xa sẽ bị mất và phải snapshot lại.
+        slide: practice/scenario-a-cdc/scenario-a-implementation-connector-streaming-job-and
+      - id: idle-partition
+        q:
+          en: A Flink job with event-time windows runs without errors, reads events, and has not written a result for an hour. One of six Kafka partitions gets no events at night. What is happening?
+          vi: Một job Flink dùng cửa sổ event-time chạy không lỗi, vẫn đọc sự kiện, nhưng một giờ rồi chưa ghi kết quả nào. Một trong sáu partition Kafka không có sự kiện vào ban đêm. Chuyện gì đang xảy ra?
+        options:
+          - en: The checkpoint interval is too short
+            vi: Chu kỳ checkpoint quá ngắn
+          - en: The empty partition holds back the watermark, so no window closes
+            vi: Partition trống giữ watermark lại nên không cửa sổ nào đóng
+          - en: The sink is waiting for the empty partition to commit its offset
+            vi: Sink đang chờ partition trống commit offset
+        answer: 2
+        why:
+          en: The watermark follows the slowest input. Mark quiet partitions as idle with `withIdleness` or `table.exec.source.idle-timeout`.
+          vi: Watermark đi theo đầu vào chậm nhất. Đánh dấu partition im lặng là idle bằng `withIdleness` hoặc `table.exec.source.idle-timeout`.
+        slide: practice/labs/lab-2-late-and-idle-streams
+      - id: hot-key
+        q:
+          en: Consumer lag grows on one partition of twelve. The other eleven are at zero. You add six consumers to the group and nothing changes. Why?
+          vi: Consumer lag tăng ở một trong mười hai partition. Mười một partition còn lại bằng không. Bạn thêm sáu consumer vào group mà không có gì thay đổi. Vì sao?
+        options:
+          - en: Only one consumer in a group reads a partition
+            vi: Trong một group, mỗi partition chỉ do một consumer đọc
+          - en: New consumers only read topics that are created after they join
+            vi: Consumer mới chỉ đọc các topic được tạo sau khi chúng tham gia
+          - en: The new consumers need a higher fetch size
+            vi: Consumer mới cần fetch size lớn hơn
+        answer: 1
+        why:
+          en: More consumers cannot help one partition. First look for a record that keeps failing, and skip it or send it to a dead-letter topic. If it is a hot key, make the work per record cheaper, choose a better key, or split the key and give up its ordering.
+          vi: Thêm consumer không giúp được một partition. Trước hết hãy tìm record cứ lỗi mãi, rồi bỏ qua hoặc chuyển nó sang dead-letter topic. Nếu là hot key, hãy giảm chi phí xử lý mỗi record, chọn key tốt hơn, hoặc tách key và chấp nhận mất thứ tự của nó.
+        slide: tech/kafka/kafka-module-partitioning-3-of-4-performance-and
+      - id: exactly-once-scope
+        q:
+          en: A consumer reads from Kafka, writes to PostgreSQL and commits its offset. The team turned on Kafka transactions and calls it exactly-once. What is still possible?
+          vi: Một consumer đọc từ Kafka, ghi vào PostgreSQL rồi commit offset. Đội đã bật transaction của Kafka và gọi đó là exactly-once. Điều gì vẫn có thể xảy ra?
+        options:
+          - en: Nothing, Kafka transactions include the database
+            vi: Không có gì, transaction của Kafka bao gồm cả database
+          - en: Lost messages in Kafka, because transactions turn off replication
+            vi: Mất message trong Kafka, vì transaction tắt replication
+          - en: A crash before the offset commit writes the row again
+            vi: Sập trước khi commit offset sẽ ghi lại dòng đó
+        answer: 3
+        why:
+          en: Kafka transactions cover Kafka topics and offsets only. For another system, make the write idempotent with a key, or store the offset in the same database transaction.
+          vi: Transaction của Kafka chỉ bao gồm topic và offset của Kafka. Với hệ thống khác, hãy làm cho thao tác ghi idempotent bằng key, hoặc lưu offset trong cùng transaction của database.
+        slide: l18/retries-idempotency-and-delivery-semantics
+      - id: when-not-to-stream
+        q:
+          en: Sales reads a revenue dashboard once a day at 08:00. The source allows a change stream. What do you build first?
+          vi: Đội sales xem dashboard doanh thu mỗi ngày một lần lúc 08:00. Nguồn có hỗ trợ change stream. Bạn xây gì trước?
+        options:
+          - en: A batch load that finishes before 08:00, with a freshness check
+            vi: Một lần nạp batch xong trước 08:00, kèm kiểm tra freshness
+          - en: A streaming pipeline, because batch can be derived from it later
+            vi: Một pipeline streaming, vì sau này có thể suy ra batch từ nó
+          - en: Both, and compare the results
+            vi: Cả hai rồi so sánh kết quả
+        answer: 1
+        why:
+          en: Freshness is worth what a decision gains from it. Nobody acts between 08:00 and 08:00 the next day, so state, watermarks and on-call for a stream buy nothing yet.
+          vi: Độ mới chỉ đáng giá bằng lợi ích nó mang lại cho quyết định. Không ai hành động giữa 08:00 hôm nay và 08:00 hôm sau, nên state, watermark và trực on-call cho stream chưa mua được gì.
+        slide: practice/decision-matrices/worked-decision-batch-or-streaming-for-order-analytics
+    n:
+      en: The fourth question is the one to discuss. Ask where each team's own exactly-once claim ends.
+      vi: Câu thứ tư là câu nên thảo luận. Hãy hỏi tuyên bố exactly-once của từng đội dừng ở đâu.
+  - id: check-lakehouse
+    k: quiz
+    t:
+      en: "Knowledge check: lakehouse tables"
+      vi: "Kiểm tra kiến thức: bảng lakehouse"
+    questions:
+      - id: rollback-loses-later
+        q:
+          en: A bad overwrite hit an Iceberg table at 10:00. Good appends arrived at 10:05 and 10:10. At 10:15 you roll back to the snapshot from 09:59. What is in the table?
+          vi: Một lần overwrite sai xảy ra với bảng Iceberg lúc 10:00. Các lần append tốt đến lúc 10:05 và 10:10. Lúc 10:15 bạn rollback về snapshot 09:59. Trong bảng có gì?
+        options:
+          - en: Everything except the bad overwrite
+            vi: Mọi thứ trừ lần overwrite sai
+          - en: The state of 09:59, without the two later appends
+            vi: Trạng thái lúc 09:59, mất hai lần append sau
+          - en: An error, because snapshots after the target still exist
+            vi: Lỗi, vì vẫn còn các snapshot sau mốc rollback
+        answer: 2
+        why:
+          en: A rollback moves the table to an older state. It does not remove one commit from the middle. Save the later rows first and add them again.
+          vi: Rollback đưa bảng về một trạng thái cũ. Nó không gỡ một commit ở giữa. Hãy lưu các dòng đến sau trước rồi thêm lại.
+        slide: practice/labs/lab-4-recover-an-iceberg-table
+      - id: erasure
+        q:
+          en: You run `DELETE FROM customers WHERE id = 42` on an Iceberg table to answer an erasure request. Is the personal data gone?
+          vi: Bạn chạy `DELETE FROM customers WHERE id = 42` trên bảng Iceberg để đáp ứng yêu cầu xóa dữ liệu. Dữ liệu cá nhân đã mất chưa?
+        options:
+          - en: Yes, the delete rewrites every file that contained the row
+            vi: Rồi, lệnh delete ghi lại mọi file từng chứa dòng đó
+          - en: Yes, as soon as the catalog has the new snapshot
+            vi: Rồi, ngay khi catalog có snapshot mới
+          - en: No, older snapshots still contain it until they are expired
+            vi: Chưa, các snapshot cũ vẫn chứa nó cho đến khi bị expire
+        answer: 3
+        why:
+          en: Time travel can still read the row. With merge-on-read, compact the data files first, because a delete file only hides the row. Expire the snapshots that hold it, make sure the files are deleted from storage, and check branches, tags and backups.
+          vi: Time travel vẫn đọc được dòng đó. Với merge-on-read, hãy compact data file trước, vì delete file chỉ che dòng đó đi. Hãy expire các snapshot chứa nó, bảo đảm file đã bị xóa khỏi storage, và kiểm tra cả branch, tag lẫn bản sao lưu.
+        slide: tech/iceberg/iceberg-internals-snapshots-maintenance-and-concurrency
+      - id: partition-by-customer
+        q:
+          en: Analysts filter events by date and by customer. There are five million customers. How do you lay out the table?
+          vi: Analyst lọc sự kiện theo ngày và theo khách hàng. Có năm triệu khách hàng. Bạn bố trí bảng thế nào?
+        options:
+          - en: Partition by date, sort or cluster by customer inside each partition
+            vi: Partition theo ngày, sắp xếp hoặc cluster theo khách hàng trong từng partition
+          - en: Partition by customer, then by date
+            vi: Partition theo khách hàng rồi theo ngày
+          - en: No layout, the query engine will find the rows
+            vi: Không cần bố trí, query engine sẽ tự tìm ra dòng
+        answer: 1
+        why:
+          en: A partition per customer and day creates millions of tiny files. A date partition plus sorted customers lets the engine skip files and row groups with min and max values.
+          vi: Mỗi khách hàng mỗi ngày một partition sẽ tạo hàng triệu file tí hon. Partition theo ngày cộng với khách hàng đã sắp xếp cho phép engine bỏ qua file và row group nhờ giá trị min và max.
+        slide: practice/labs/lab-5-read-a-tenth-of-the-bytes
+      - id: concurrent-writers
+        q:
+          en: Compaction and a streaming upsert commit to the same Iceberg partition at the same time. The compaction job fails with a conflict. What does that mean?
+          vi: Compaction và một job upsert streaming commit vào cùng một partition Iceberg cùng lúc. Job compaction lỗi vì xung đột. Điều đó nghĩa là gì?
+        options:
+          - en: The table is damaged and must be restored
+            vi: Bảng đã hỏng và phải khôi phục
+          - en: The second writer noticed the change and stopped
+            vi: Writer thứ hai phát hiện thay đổi và dừng lại
+          - en: One of the writers must take a table lock before it reads
+            vi: Một trong hai writer phải khóa bảng trước khi đọc
+        answer: 2
+        why:
+          en: This is optimistic concurrency doing its job. Retry the compaction, commit it in smaller parts, and point it at partitions that no longer receive updates.
+          vi: Đây là optimistic concurrency làm đúng việc của nó. Hãy chạy lại compaction, commit theo phần nhỏ hơn, và nhắm vào các partition không còn nhận cập nhật.
+        slide: l03/optimistic-concurrency-and-snapshot-isolation
+    n:
+      en: The second question connects table formats with privacy law. Many teams stop at the delete statement.
+      vi: Câu thứ hai nối table format với luật về quyền riêng tư. Nhiều đội dừng lại ở câu lệnh delete.
+  - id: check-orchestration-dbt-and-quality
+    k: quiz
+    t:
+      en: "Knowledge check: orchestration, dbt and data quality"
+      vi: "Kiểm tra kiến thức: điều phối, dbt và chất lượng dữ liệu"
+    questions:
+      - id: now-in-a-task
+        q:
+          en: A daily task selects orders with `order_date = current_date - 1`. You backfill the last 30 days. What do you get?
+          vi: Một task hằng ngày lấy đơn hàng với `order_date = current_date - 1`. Bạn backfill 30 ngày gần nhất. Bạn nhận được gì?
+        options:
+          - en: Yesterday, loaded 30 times
+            vi: Ngày hôm qua, được nạp 30 lần
+          - en: The 30 correct days, only slower
+            vi: 30 ngày đúng, chỉ là chậm hơn
+          - en: An error from the scheduler
+            vi: Lỗi từ scheduler
+        answer: 1
+        why:
+          en: The task ignores the date it was asked to run for. Take the interval from the orchestrator as a parameter, and never read the clock inside the job.
+          vi: Task bỏ qua ngày mà nó được yêu cầu chạy. Hãy nhận khoảng thời gian từ orchestrator dưới dạng tham số, và không bao giờ đọc đồng hồ bên trong job.
+        slide: tech/airflow/airflow-implementation-backfill-and-data-intervals
+      - id: green-tests-double-revenue
+        q:
+          en: "Every dbt test passes: `order_id` is unique and not null in the orders model. Revenue by segment is still too high since a new customer dimension was loaded. Which test was missing?"
+          vi: "Mọi test dbt đều qua: `order_id` duy nhất và không null trong model orders. Vậy mà doanh thu theo phân khúc vẫn quá cao kể từ khi nạp dimension khách hàng mới. Thiếu test nào?"
+        options:
+          - en: An accepted range for the amount, to catch values that are too high
+            vi: Khoảng giá trị cho phép của số tiền, để bắt giá trị quá cao
+          - en: A not-null test on the segment name
+            vi: Test not-null cho tên phân khúc
+          - en: One valid dimension row per customer and day
+            vi: Mỗi khách hàng mỗi ngày chỉ một dòng dimension
+        answer: 3
+        why:
+          en: Overlapping versions make the join multiply rows. Tests on the inputs of a join, and a reconciliation after it, find what a test on one column cannot.
+          vi: Các phiên bản chồng lấn làm phép join nhân dòng. Test trên các đầu vào của join, cùng đối soát sau join, tìm ra thứ mà test trên một cột không thấy.
+        slide: l01/sql-troubleshooting-and-performance
+      - id: incremental-late-rows
+        q:
+          en: An incremental dbt model filters `order_ts > (select max(order_ts) from {{ this }})`. Orders from mobile phones can arrive two days late. What happens?
+          vi: Một model dbt incremental lọc `order_ts > (select max(order_ts) from {{ this }})`. Đơn hàng từ điện thoại có thể đến trễ hai ngày. Chuyện gì xảy ra?
+        options:
+          - en: dbt runs a full refresh when it sees an older row
+            vi: dbt tự chạy full refresh khi gặp một dòng cũ hơn mốc đó
+          - en: Late orders are never loaded, and no test fails
+            vi: Đơn đến trễ không bao giờ được nạp, test vẫn đạt
+          - en: Late orders are loaded twice
+            vi: Đơn đến trễ được nạp hai lần
+        answer: 2
+        why:
+          en: Reprocess a window that covers the delay, for example three days, with a `unique_key` or the `microbatch` strategy and its `lookback`. Reconcile older days on a schedule.
+          vi: Xử lý lại một cửa sổ đủ bao độ trễ, ví dụ ba ngày, với `unique_key` hoặc chiến lược `microbatch` cùng `lookback`. Đối soát các ngày cũ hơn theo lịch.
+        slide: tech/dbt/dbt-implementation-incremental-model-and-tests
+      - id: gate-or-alert
+        q:
+          en: A check on yesterday's orders finds that a quarter of the amounts are null. The finance report is due in an hour. What should the pipeline do by itself?
+          vi: Một kiểm tra trên đơn hàng hôm qua phát hiện một phần tư số tiền bị null. Báo cáo tài chính phải có trong một giờ nữa. Pipeline nên tự làm gì?
+        options:
+          - en: Publish the day and send a warning
+            vi: Publish ngày đó và gửi cảnh báo
+          - en: Replace the null amounts with zero, publish, and fix them later
+            vi: Thay số tiền null bằng không, publish rồi sửa sau
+          - en: Block the day and tell the owner and the readers
+            vi: Chặn ngày đó, báo cho chủ sở hữu và người đọc
+        answer: 3
+        why:
+          en: A stale report that says it is stale is safer than a wrong one that looks fine. A person with authority may still decide to publish.
+          vi: Một báo cáo cũ và nói rõ là cũ an toàn hơn báo cáo sai mà trông có vẻ ổn. Người có thẩm quyền vẫn có thể quyết định publish.
+        slide: practice/labs/lab-3-publish-a-day-safely
+    n:
+      en: Three of the four failures here are silent. Ask which alert would have made each of them loud.
+      vi: Ba trong bốn lỗi ở đây xảy ra âm thầm. Hãy hỏi cảnh báo nào lẽ ra đã làm chúng lộ ra.
+  - id: check-reliability-and-incidents
+    k: quiz
+    t:
+      en: "Knowledge check: reliability, observability and incidents"
+      vi: "Kiểm tra kiến thức: độ tin cậy, observability và sự cố"
+    questions:
+      - id: green-jobs-stale-data
+        q:
+          en: All jobs are green, but the dashboard shows data from two days ago. What should you have monitored?
+          vi: Mọi job đều xanh nhưng dashboard hiển thị dữ liệu của hai ngày trước. Lẽ ra bạn phải giám sát điều gì?
+        options:
+          - en: CPU and memory of the workers
+            vi: CPU và bộ nhớ của worker
+          - en: The age of the newest row in the table that people read
+            vi: Tuổi của dòng mới nhất trong bảng mà mọi người đọc
+          - en: The number of retries and the run time of each job
+            vi: Số lần retry và thời gian chạy của mỗi job
+        answer: 2
+        why:
+          en: A job can succeed on empty or old input. Measure what the reader sees, and agree on a freshness objective with them.
+          vi: Một job có thể thành công với đầu vào rỗng hoặc cũ. Hãy đo thứ người đọc nhìn thấy và thống nhất với họ mục tiêu về freshness.
+        slide: l08/data-quality-and-observability-earn-and-keep-trust
+      - id: rpo-backup
+        q:
+          en: The business accepts losing at most one hour of orders (RPO of one hour). You back up the database every night and need 20 minutes to restore it. Do you meet the RPO?
+          vi: Doanh nghiệp chấp nhận mất tối đa một giờ đơn hàng (RPO một giờ). Bạn sao lưu database mỗi đêm và cần 20 phút để khôi phục. Bạn có đạt RPO không?
+        options:
+          - en: Yes, a restore takes less than an hour
+            vi: Có, khôi phục mất chưa đến một giờ
+          - en: Yes, if the backup is stored in another region
+            vi: Có, nếu bản sao lưu nằm ở region khác
+          - en: No, a failure in the evening can lose almost a day of orders
+            vi: Không, sự cố vào buổi tối có thể làm mất gần một ngày đơn hàng
+        answer: 3
+        why:
+          en: RPO is about how much data you can lose, RTO about how long you can be down. Twenty minutes answers the RTO. For the RPO you need log archiving or replication.
+          vi: RPO nói về lượng dữ liệu có thể mất, RTO nói về thời gian có thể ngừng. Hai mươi phút là câu trả lời cho RTO. Với RPO bạn cần lưu trữ log liên tục hoặc replication.
+        slide: l18/high-availability-and-disaster-recovery-strategies
+      - id: first-move
+        q:
+          en: You confirm that this morning's revenue report is wrong and the cause is unknown. What do you do first?
+          vi: Bạn xác nhận báo cáo doanh thu sáng nay sai và chưa rõ nguyên nhân. Bạn làm gì trước tiên?
+        options:
+          - en: Warn the readers and stop the jobs that spread it
+            vi: Báo cho người đọc và dừng các job lan truyền nó
+          - en: Find the root cause, so that you can give a complete answer
+            vi: Tìm nguyên nhân gốc trước để có thể trả lời đầy đủ
+          - en: Run the whole pipeline again
+            vi: Chạy lại toàn bộ pipeline
+        answer: 1
+        why:
+          en: People make decisions while you investigate. Limit the damage first. Running everything again can also destroy the evidence.
+          vi: Mọi người vẫn ra quyết định trong khi bạn điều tra. Hãy hạn chế thiệt hại trước. Chạy lại tất cả còn có thể xóa mất bằng chứng.
+        slide: practice/incidents/the-incident-format-eight-steps
+      - id: alert-fatigue
+        q:
+          en: The team gets 200 data alerts per day and opens almost none of them. What helps most?
+          vi: Đội nhận 200 cảnh báo dữ liệu mỗi ngày và hầu như không mở cái nào. Điều gì giúp ích nhất?
+        options:
+          - en: Send the alerts to a second channel, so that more people see them
+            vi: Gửi thêm cảnh báo sang kênh thứ hai để nhiều người thấy hơn
+          - en: Page only for tables with an owner and a clear first step
+            vi: Chỉ gọi trực cho bảng có chủ và có bước xử lý đầu tiên
+          - en: Raise every threshold by ten percent
+            vi: Nâng mọi ngưỡng lên mười phần trăm
+        answer: 2
+        why:
+          en: An alert that needs no action teaches people to ignore alerts. Fewer alerts with a clear next step are read.
+          vi: Cảnh báo không cần hành động sẽ dạy mọi người phớt lờ cảnh báo. Ít cảnh báo hơn nhưng có bước tiếp theo rõ ràng thì sẽ được đọc.
+        slide: l08/incident-response-and-alert-fatigue
+    n:
+      en: "Lab 6 practises the third question: tell the readers first, then find the cause."
+      vi: "Lab 6 thực hành câu thứ ba: báo cho người đọc trước, rồi mới tìm nguyên nhân."
+  - id: check-governance-performance-and-cost
+    k: quiz
+    t:
+      en: "Knowledge check: governance, performance and cost"
+      vi: "Kiểm tra kiến thức: governance, hiệu năng và chi phí"
+    questions:
+      - id: masking-bypass
+        q:
+          en: Analysts get a view that masks email addresses. An audit still finds analysts with real addresses. What is the most likely gap?
+          vi: Analyst được cấp một view che địa chỉ email. Kiểm toán vẫn phát hiện analyst có địa chỉ thật. Lỗ hổng nào dễ xảy ra nhất?
+        options:
+          - en: The view is not refreshed often enough, so old addresses remain
+            vi: View không được làm mới đủ thường xuyên nên còn địa chỉ cũ
+          - en: They can still read the base table, or a copy made from it
+            vi: Họ vẫn đọc được bảng gốc, hoặc một bản sao tạo từ nó
+          - en: Masking is not possible for text columns
+            vi: Không thể che cột kiểu văn bản
+        answer: 2
+        why:
+          en: A masked view protects only the path through the view. Remove access to the base table, attach the policy to the column or its tag, and use lineage to find copies.
+          vi: View đã che chỉ bảo vệ đường đi qua view. Hãy gỡ quyền trên bảng gốc, gắn policy vào cột hoặc tag của cột, và dùng lineage để tìm các bản sao.
+        slide: l09/deep-dive-contracts-rbac-masking-and-row-level-security
+      - id: breaking-rename
+        q:
+          en: A producer team wants to rename `amount` to `gross_amount` in a table that nine teams read. What should the data contract require?
+          vi: Đội producer muốn đổi tên `amount` thành `gross_amount` trong một bảng có chín đội đang đọc. Data contract nên yêu cầu điều gì?
+        options:
+          - en: Rename it on a Sunday and announce it in the chat
+            vi: Đổi tên vào Chủ nhật và thông báo trong nhóm chat
+          - en: Nothing, because the type does not change
+            vi: Không gì cả, vì kiểu dữ liệu không đổi
+          - en: Publish both columns for an agreed time
+            vi: Cung cấp cả hai cột trong thời gian thống nhất
+        answer: 3
+        why:
+          en: A rename breaks every reader at once. Expand, migrate, then contract gives each team time to move, and usage logs show when the old column is no longer read.
+          vi: Đổi tên làm hỏng mọi bên đọc cùng lúc. Mở rộng, di chuyển rồi mới thu gọn cho mỗi đội thời gian chuyển đổi, và log sử dụng cho biết khi nào cột cũ không còn ai đọc.
+        slide: l09/deep-dive-contracts-rbac-masking-and-row-level-security
+      - id: function-on-partition
+        q:
+          en: "A table is partitioned by `event_date`. The query filters `WHERE date_trunc('month', event_ts) = '2026-05-01'` and scans the whole table. Why?"
+          vi: "Một bảng được partition theo `event_date`. Query lọc `WHERE date_trunc('month', event_ts) = '2026-05-01'` và quét cả bảng. Vì sao?"
+        options:
+          - en: The engine does not link `event_ts` to `event_date`
+            vi: Engine không liên hệ `event_ts` với `event_date`
+          - en: Partitions only work when the filter is one single day
+            vi: Partition chỉ có tác dụng khi bộ lọc là một ngày duy nhất
+          - en: The statistics of the table are out of date
+            vi: Thống kê của bảng đã cũ
+        answer: 1
+        why:
+          en: Filter the partition column itself with a range from 1 May up to 1 June. Then read the plan again and look for the number of partitions or bytes scanned.
+          vi: Hãy lọc trực tiếp trên cột partition bằng một khoảng từ 1 tháng 5 đến trước 1 tháng 6. Sau đó đọc lại plan và xem số partition hoặc số byte được quét.
+        slide: l22/filter-and-predicate-pushdown-layers-of-skipping
+      - id: bill-doubled
+        q:
+          en: The warehouse bill doubled this month. What is your first step?
+          vi: Hóa đơn warehouse tháng này gấp đôi. Bước đầu tiên của bạn là gì?
+        options:
+          - en: Switch to a smaller warehouse
+            vi: Chuyển sang warehouse nhỏ hơn
+          - en: Ask everyone to run fewer queries until the bill is back to normal
+            vi: Yêu cầu mọi người chạy ít query hơn cho đến khi hóa đơn giảm
+          - en: Compare the cost per query and team with last month
+            vi: So chi phí theo query và theo đội với tháng trước
+        answer: 3
+        why:
+          en: A few statements usually explain most of an increase. A smaller warehouse can even cost more if queries run longer or spill to disk.
+          vi: Thường chỉ vài câu lệnh giải thích phần lớn mức tăng. Warehouse nhỏ hơn thậm chí có thể tốn hơn nếu query chạy lâu hơn hoặc tràn ra đĩa.
+        slide: l19/find-the-expensive-queries-first
+    n:
+      en: Questions one and two are about people as much as technology. Ask who approves and who finds out.
+      vi: Câu một và câu hai liên quan đến con người không kém công nghệ. Hãy hỏi ai phê duyệt và ai được thông báo.

@@ -72,8 +72,8 @@ slides:
       - en: Pricing model
         vi: Mô hình giá
     rows:
-      - - en: dbt (Core and Cloud)
-          vi: dbt (Core và Cloud)
+      - - en: dbt (v2, dbt OSS) and dbt platform (formerly dbt Cloud)
+          vi: dbt (v2, dbt OSS) và dbt platform (trước là dbt Cloud)
         - en: SQL transformation framework
           vi: Framework biến đổi dữ liệu bằng SQL
         - en: SQL-centric analytics engineering teams
@@ -82,8 +82,8 @@ slides:
           vi: Hệ sinh thái lớn; test, tài liệu, lineage; package; hỗ trợ adapter rộng
         - en: Python models are limited; DAG-level state handling is basic
           vi: Python model còn hạn chế; xử lý state ở mức DAG còn cơ bản
-        - en: Core is open source; Cloud is seat- and plan-based
-          vi: Core là mã nguồn mở; Cloud tính theo seat và gói
+        - en: v2 is free but proprietary; dbt OSS (its open-source subset) and v1 are Apache 2.0; dbt platform is plan-based
+          vi: v2 miễn phí nhưng là phần mềm độc quyền; dbt OSS (tập con mã nguồn mở của v2) và v1 dùng Apache 2.0; dbt platform tính theo gói
       - - SQLMesh
         - en: SQL transformation framework
           vi: Framework biến đổi dữ liệu bằng SQL
@@ -93,8 +93,8 @@ slides:
           vi: Plan cho thấy tác động trước khi áp dụng; môi trường dev rẻ hơn
         - en: Smaller ecosystem and community than dbt
           vi: Hệ sinh thái và cộng đồng nhỏ hơn dbt
-        - en: Open source, with a commercial offering
-          vi: Mã nguồn mở, kèm bản thương mại
+        - en: Open source (Apache 2.0); a Linux Foundation project since March 2026
+          vi: Mã nguồn mở (Apache 2.0); là dự án của Linux Foundation từ tháng 3/2026
       - - Dataform
         - en: SQL workflow tool in BigQuery
           vi: Công cụ SQL workflow trong BigQuery
@@ -135,6 +135,10 @@ slides:
     n:
       en: Do not turn this into a tool war. State the default (dbt), then name the conditions under which each alternative wins.
       vi: Đừng biến nó thành cuộc chiến công cụ. Nêu mặc định (dbt), rồi chỉ ra các điều kiện để mỗi lựa chọn thay thế chiến thắng.
+    refs:
+      - [dbt licensing FAQ, https://www.getdbt.com/licenses-faq]
+      - [Linux Foundation on SQLMesh, https://www.linuxfoundation.org/press/linux-foundation-welcomes-sqlmesh-project]
+    checked: {on: "2026-12-25"}
   - id: deep-dive-a-dbt-model-its-tests-and-a-source
     k: code
     t:
@@ -153,12 +157,12 @@ slides:
 
           renamed as (
               select
-                  id                                   as order_id,
+                  id as order_id,
                   customer_id,
-                  lower(status)                        as order_status,
+                  lower(status) as order_status,
                   {{ cents_to_dollars('amount_cents') }} as order_amount,
-                  created_at::timestamp                as ordered_at,
-                  updated_at::timestamp                as updated_at
+                  created_at::timestamp as ordered_at,
+                  updated_at::timestamp as updated_at
               from source
           )
 
@@ -174,10 +178,12 @@ slides:
               schema: raw_shop
               tables:
                 - name: orders
-                  loaded_at_field: _loaded_at
-                  freshness:
-                    warn_after: {count: 12, period: hour}
-                    error_after: {count: 24, period: hour}
+                  config:
+                    loaded_at_field: _loaded_at
+                    freshness:
+                      warn_after: {count: 12, period: hour}
+                      error_after: {count: 24, period: hour}
+                - name: customers
 
           models:
             - name: stg_shop__orders
@@ -192,12 +198,14 @@ slides:
                   data_tests:
                     - not_null
                     - relationships:
-                        to: ref('stg_shop__customers')
-                        field: customer_id
+                        arguments:
+                          to: ref('stg_shop__customers')
+                          field: customer_id
                 - name: order_status
                   data_tests:
                     - accepted_values:
-                        values: ['placed', 'shipped', 'returned', 'cancelled']
+                        arguments:
+                          values: ['placed', 'shipped', 'returned', 'cancelled']
       - lang: sql
         title: macros/cents_to_dollars.sql
         code: |-
@@ -205,8 +213,13 @@ slides:
               round({{ column_name }} / 100.0, {{ scale }})
           {% endmacro %}
     n:
-      en: "Three files, one workflow: the model renames and casts, the YAML declares freshness, tests and descriptions, the macro removes duplicated arithmetic. Note the key naming: data_tests is the current key in recent dbt versions; older versions use tests. Check your version."
-      vi: "Ba file, một workflow: model đổi tên và cast, YAML khai báo freshness, test và mô tả, macro loại bỏ phép tính trùng lặp. Lưu ý tên key: data_tests là key hiện hành trong các phiên bản dbt gần đây; phiên bản cũ dùng tests. Hãy kiểm tra phiên bản của bạn."
+      en: "Three files, one workflow: the model renames and casts, the YAML declares freshness, tests and descriptions, the macro removes duplicated arithmetic. Note the key naming: `data_tests` replaced `tests`, and test inputs now sit under `arguments:` (dbt 1.10.5 and later). dbt v2 rejects the old layout."
+      vi: "Ba file, một workflow: model đổi tên và cast, YAML khai báo freshness, test và mô tả, macro loại bỏ phép tính trùng lặp. Lưu ý tên key: `data_tests` đã thay cho `tests`, và tham số của test nay nằm dưới `arguments:` (từ dbt 1.10.5). dbt v2 không chấp nhận cách viết cũ."
+    refs:
+      - [dbt data tests, https://docs.getdbt.com/reference/resource-properties/data-tests]
+      - [dbt source freshness, https://docs.getdbt.com/reference/resource-configs/freshness]
+      - [dbt deprecations, https://docs.getdbt.com/reference/deprecations]
+    checked: {on: "2026-12-25", applies: "dbt 1.12, dbt 2.0"}
   - id: deep-dive-incremental-models-snapshots-and-contracts
     k: code
     t:
@@ -232,13 +245,13 @@ slides:
               order_id,
               customer_id,
               order_status,
-              order_amount,
+              cast(order_amount as numeric(18, 2)) as order_amount,
               ordered_at,
               updated_at
           from {{ ref('stg_shop__orders') }}
 
           {% if is_incremental() %}
-          where updated_at > (select max(updated_at) from {{ this }})
+              where updated_at > (select max(t.updated_at) from {{ this }} as t)
           {% endif %}
       - lang: yaml
         title: snapshots/customers_snapshot.yml and a contract
@@ -252,6 +265,7 @@ slides:
                 strategy: timestamp
                 updated_at: updated_at
 
+          # models/marts/_marts__models.yml
           models:
             - name: fct_orders
               config:
@@ -263,8 +277,16 @@ slides:
                   constraints:
                     - type: not_null
                     - type: primary_key
+                - name: customer_id
+                  data_type: bigint
+                - name: order_status
+                  data_type: varchar
                 - name: order_amount
                   data_type: numeric(18, 2)
+                - name: ordered_at
+                  data_type: timestamp
+                - name: updated_at
+                  data_type: timestamp
     points:
       - h:
           en: Choose the strategy
@@ -283,8 +305,8 @@ slides:
           vi: Contract bảo vệ người dùng
         tag: senior
         p:
-          en: An enforced contract fails the build if names or types change, so downstream users are not surprised.
-          vi: Contract được ép buộc sẽ làm build thất bại nếu tên hoặc kiểu thay đổi, nhờ đã người dùng downstream không bị bất ngờ.
+          en: An enforced contract fails the build if names or types change, so downstream users are not surprised. The contract must list every column the model returns, each with a `data_type`.
+          vi: Contract được ép buộc sẽ làm build thất bại nếu tên hoặc kiểu thay đổi, nhờ đó người dùng downstream không bị bất ngờ. Contract phải liệt kê mọi cột mà model trả về, mỗi cột kèm `data_type`.
       - h: Slim CI
         tag: senior
         p:
@@ -293,32 +315,46 @@ slides:
     n:
       en: "Incremental logic is where most subtle bugs live: the where-clause assumes updated_at is reliable. The snapshot YAML uses the newer YAML-based syntax; older projects define snapshots in SQL blocks. Contracts and Slim CI are what make dbt safe for many contributors."
       vi: "Logic incremental là nơi chứa hầu hết các bug tinh vi: mệnh đề where giả định updated_at đáng tin cậy. YAML của snapshot dùng cú pháp mới dựa trên YAML; các dự án cũ định nghĩa snapshot trong khối SQL. Contract và Slim CI là thứ giúp dbt an toàn cho nhiều contributor."
+    refs:
+      - [dbt model contracts, https://docs.getdbt.com/reference/resource-configs/contract]
+      - [SQLFluff rules, https://docs.sqlfluff.com/en/stable/reference/rules.html]
+    checked: {on: "2026-12-25", applies: "dbt 1.12, dbt 2.0, SQLFluff 4.6"}
   - id: deep-dive-why-sqlmesh-semantic-sql-understanding
     k: code
     t:
       en: "Deep dive: why SQLMesh — semantic SQL understanding"
       vi: "Đào sâu: vì sao chọn SQLMesh — hiểu SQL theo ngữ nghĩa"
     lead:
-      en: dbt's Jinja templating treats a model as text to substitute and re-render. SQLMesh parses every model into an AST with SQLGlot, so it actually understands what the query does.
-      vi: Templating Jinja của dbt xem một model như văn bản để thay thế rồi render lại. SQLMesh parse mỗi model thành một AST bằng SQLGlot, nên nó thực sự hiểu truy vấn đang làm gì.
+      en: dbt v1 treats a model as text to render. SQLMesh parses every model into an AST with SQLGlot, so it understands what the query does; dbt v2 has since added its own SQL analysis.
+      vi: dbt v1 xem một model như văn bản để render. SQLMesh parse mỗi model thành một AST bằng SQLGlot, nên nó hiểu truy vấn đang làm gì; dbt v2 sau đó cũng đã có phần phân tích SQL riêng.
     blocks:
       - lang: text
         title: "sqlmesh plan: a breaking change is caught before anything runs"
         code: |-
           $ sqlmesh plan dev
 
+          Differences from the `prod` environment:
+
           Models:
-          └── Directly Modified: sqlmesh_example.stg_orders
-              └── Indirectly Modified: sqlmesh_example.fct_orders
+          ├── Directly Modified:
+          │   └── sqlmesh_example__dev.stg_orders
+          └── Indirectly Modified:
+              └── sqlmesh_example__dev.fct_orders
 
-          Breaking change detected in 'sqlmesh_example.stg_orders':
-            Column 'customer_id' type changed from BIGINT to VARCHAR
+          -  CAST(customer_id AS BIGINT) AS customer_id,
+          +  CAST(customer_id AS TEXT) AS customer_id,
 
-          Apply - Backfill tables [y/n]:
+          Directly Modified: sqlmesh_example__dev.stg_orders (Breaking)
+          └── Indirectly Modified Children:
+              └── sqlmesh_example__dev.fct_orders (Indirect Breaking)
+          Models needing backfill:
+          ├── sqlmesh_example__dev.fct_orders: [full refresh]
+          └── sqlmesh_example__dev.stg_orders: [full refresh]
+          Apply - Backfill Tables [y/n]:
       - lang: bash
         title: "Native table diff between two environments"
         code: |-
-          sqlmesh table_diff prod:dev --model sqlmesh_example.fct_orders
+          sqlmesh table_diff prod:dev sqlmesh_example.fct_orders
     points:
       - h:
           en: Semantic parsing via SQLGlot
@@ -331,8 +367,8 @@ slides:
           vi: Phát hiện breaking change ngay khi lập plan
         tag: must
         p:
-          en: "Because the column list and types are understood, renaming or changing the type of a column a downstream model depends on is flagged in `sqlmesh plan`, before anything runs. dbt relies on tests catching this after the fact."
-          vi: "Vì danh sách cột và kiểu dữ liệu đã được hiểu, việc đổi tên hay đổi kiểu một cột mà model downstream phụ thuộc vào sẽ bị cảnh báo ngay trong `sqlmesh plan`, trước khi bất cứ thứ gì chạy. dbt phải dựa vào test để bắt lỗi này sau khi đã xảy ra."
+          en: "Because the column list and types are understood, renaming or changing the type of a column a downstream model depends on is flagged in `sqlmesh plan`, before anything runs. dbt v1 needs an enforced contract or a test to catch this during the build; dbt v2 can catch it at compile time with static analysis in strict mode."
+          vi: "Vì danh sách cột và kiểu dữ liệu đã được hiểu, việc đổi tên hay đổi kiểu một cột mà model downstream phụ thuộc vào sẽ bị cảnh báo ngay trong `sqlmesh plan`, trước khi bất cứ thứ gì chạy. dbt v1 cần contract được ép buộc hoặc test để bắt lỗi này trong lúc build; dbt v2 có thể bắt ngay khi compile nhờ static analysis ở chế độ strict."
       - h:
           en: Dialect transpilation
           vi: Transpile giữa các dialect
@@ -350,11 +386,16 @@ slides:
           vi: Đánh đổi thực sự
         tag: senior
         p:
-          en: This is the actual reason to evaluate SQLMesh over dbt, not “an alternative framework”, but a different foundation that understands SQL instead of templating it. The cost is a smaller ecosystem and fewer community packages than dbt.
-          vi: Đây mới là lý do thực sự để cân nhắc SQLMesh thay vì dbt, không phải “một framework thay thế”, mà là một nền tảng khác hẳn, hiểu SQL thay vì chỉ templating nó. Cái giá phải trả là hệ sinh thái nhỏ hơn và ít package cộng đồng hơn dbt.
+          en: "Understanding SQL is no longer unique to SQLMesh: dbt v2 analyses it too. The remaining reasons to evaluate SQLMesh are its plan/apply workflow, virtual environments and automatic breaking / non-breaking classification. The cost is a smaller ecosystem and fewer community packages than dbt."
+          vi: "Hiểu SQL không còn là điểm riêng của SQLMesh: dbt v2 cũng phân tích SQL. Những lý do còn lại để cân nhắc SQLMesh là quy trình plan/apply, virtual environment và khả năng tự động phân loại breaking / non-breaking. Cái giá phải trả là hệ sinh thái nhỏ hơn và ít package cộng đồng hơn dbt."
     n:
-      en: "Tie this back to the tool-landscape table: “virtual environments and state-aware planning” is the visible benefit; semantic parsing via SQLGlot is the underlying reason it is possible. Command names and output follow current SQLMesh releases; check the docs for exact syntax."
-      vi: "Nối lại với bảng tool-landscape: “virtual environment và lập kế hoạch nhận biết state” là lợi ích nhìn thấy được; việc parse theo ngữ nghĩa bằng SQLGlot là lý do nền tảng khiến điều đó khả thi. Tên lệnh và output theo các bản phát hành SQLMesh hiện hành; hãy kiểm tra tài liệu để biết cú pháp chính xác."
+      en: "Tie this back to the tool-landscape table: “virtual environments and state-aware planning” is the visible benefit; semantic parsing via SQLGlot is the underlying reason it is possible. dbt v2 only gives warnings by default; full type checks need `--static-analysis strict` and the full dbt package, not dbt OSS. Command names and output follow current SQLMesh releases; check the docs for exact syntax."
+      vi: "Nối lại với bảng tool-landscape: “virtual environment và lập kế hoạch nhận biết state” là lợi ích nhìn thấy được; việc parse theo ngữ nghĩa bằng SQLGlot là lý do nền tảng khiến điều đó khả thi. Mặc định dbt v2 chỉ đưa ra cảnh báo; muốn kiểm tra kiểu đầy đủ thì cần `--static-analysis strict` và package dbt đầy đủ, không phải dbt OSS. Tên lệnh và output theo các bản phát hành SQLMesh hiện hành; hãy kiểm tra tài liệu để biết cú pháp chính xác."
+    refs:
+      - [SQLMesh CLI, https://sqlmesh.readthedocs.io/en/stable/reference/cli/]
+      - [SQLMesh plans, https://sqlmesh.readthedocs.io/en/stable/concepts/plans/]
+      - [dbt static analysis, https://docs.getdbt.com/docs/build/about-static-analysis]
+    checked: {on: "2026-12-25", applies: "SQLMesh 0.237, dbt 2.0"}
   - id: design-patterns-and-best-practices
     k: cards
     t:

@@ -129,7 +129,7 @@ slides:
         - en: Shows relationships and exposes conflicting definitions
           vi: Cho thấy quan hệ và làm lộ các định nghĩa mâu thuẫn
         - en: Needs cross-team input
-          vi: Cần đúng góp liên team
+          vi: Cần đóng góp liên team
         - en: Moderate
           vi: Trung bình
       - - en: Blameless postmortem
@@ -161,7 +161,7 @@ slides:
       vi: Framework là giàn giáo cho cuộc trao đổi. Dùng cái nhẹ nhất giúp ra được quyết định.
     n:
       en: "The common thread: each framework makes a hidden thing visible, whether that is the decision, the owner, the assumption or the trade-off."
-      vi: "Điểm chung: mỗi framework làm một thứ ẩn trở nên nhìn thấy được, dù đã là quyết định, người sở hữu, giả định hay sự đánh đổi."
+      vi: "Điểm chung: mỗi framework làm một thứ ẩn trở nên nhìn thấy được, dù đó là quyết định, người sở hữu, giả định hay sự đánh đổi."
   - id: deep-dive-an-architecture-decision-record-template
     k: code
     t:
@@ -208,7 +208,7 @@ slides:
           vi: Ghi lại các phương án bạn đã loại
         p:
           en: The reasoning for “no” is the most valuable part when someone revisits the decision in a year.
-          vi: Lý do cho “không” là phần giá trị nhất khi ai đã xem lại quyết định sau một năm.
+          vi: Lý do cho “không” là phần giá trị nhất khi ai đó xem lại quyết định sau một năm.
       - h:
           en: Write it for the future reader
           vi: Viết cho người đọc trong tương lai

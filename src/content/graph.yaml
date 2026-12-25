@@ -189,74 +189,74 @@ graph:
     - id: cdc-log-position
       layer: 2
       slide: tech/kafka/architecture
-      label: {en: CDC log position, vi: Vi tri log CDC}
-      description: {en: "A source offset or log sequence number that identifies committed change progress.", vi: "Offset source hoac log sequence number xac dinh tien do change da commit."}
+      label: {en: CDC log position, vi: Vị trí log CDC}
+      description: {en: "A source offset or log sequence number that identifies committed change progress.", vi: "Offset nguồn hoặc log sequence number xác định tiến độ change đã commit."}
       requires: [ingestion]
     - id: idempotent-replay
       layer: 2
       slide: l02/deep-dive-incremental-idempotent-loading
       label: {en: Idempotent replay, vi: Replay idempotent}
-      description: {en: "Reprocessing the same bounded input produces the same logical result without duplicate effects.", vi: "Xu ly lai cung input gioi han tao ket qua logic nhu nhau ma khong lap side effect."}
+      description: {en: "Reprocessing the same bounded input produces the same logical result without duplicate effects.", vi: "Xử lý lại cùng input giới hạn tạo kết quả logic như nhau mà không lặp side effect."}
       requires: [cdc-log-position]
     - id: iceberg-snapshot-commit
       layer: 3
       slide: tech/iceberg/iceberg-internals-snapshots-maintenance-and-concurrency
       label: {en: Iceberg snapshot commit, vi: Commit snapshot Iceberg}
-      description: {en: "A table commit publishes a new immutable snapshot through catalog metadata coordination.", vi: "Commit table publish snapshot bat bien moi qua dieu phoi metadata catalog."}
+      description: {en: "A table commit publishes a new immutable snapshot through catalog metadata coordination.", vi: "Commit table publish snapshot bất biến mới qua điều phối metadata catalog."}
       requires: [warehouse]
     - id: partition-pruning
       layer: 3
       slide: tech/iceberg/table-formats-compared-iceberg-delta-lake-hudi
       label: {en: Partition pruning, vi: Partition pruning}
-      description: {en: "Metadata and predicates skip irrelevant data partitions before scanning files.", vi: "Metadata va predicate bo qua partition khong lien quan truoc khi scan file."}
+      description: {en: "Metadata and predicates skip irrelevant data partitions before scanning files.", vi: "Metadata và predicate bỏ qua partition không liên quan trước khi scan file."}
       requires: [warehouse]
     - id: dbt-incremental-merge
       layer: 4
       slide: tech/dbt/dbt-implementation-incremental-model-and-tests
       label: {en: Incremental model merge, vi: Merge model incremental}
-      description: {en: "A bounded transformation updates only changed keys or partitions with a stable replay contract.", vi: "Transformation gioi han chi cap nhat key hoac partition thay doi voi replay contract on dinh."}
+      description: {en: "A bounded transformation updates only changed keys or partitions with a stable replay contract.", vi: "Transformation giới hạn chỉ cập nhật key hoặc partition thay đổi với replay contract ổn định."}
       requires: [idempotent-replay, partition-pruning]
     - id: airflow-data-interval
       layer: 5
       slide: tech/airflow/airflow-implementation-backfill-and-data-intervals
       label: {en: Data interval, vi: Data interval}
-      description: {en: "A scheduled run processes an explicit time range independent of its actual start time.", vi: "Run theo lich xu ly khoang thoi gian ro rang, doc lap thoi diem bat dau thuc te."}
+      description: {en: "A scheduled run processes an explicit time range independent of its actual start time.", vi: "Run theo lịch xử lý khoảng thời gian rõ ràng, độc lập thời điểm bắt đầu thực tế."}
       requires: [orchestration, idempotent-replay]
     - id: event-time-watermark
       layer: 23
       slide: tech/flink/flink-overview-streaming-time-and-state
-      label: {en: Event time and watermark, vi: Event time va watermark}
-      description: {en: "A watermark estimates event-time progress so stateful operators can finalize windows despite late events.", vi: "Watermark uoc tinh tien do event-time de operator stateful ket thuc window du event den muon."}
+      label: {en: Event time and watermark, vi: Event time và watermark}
+      description: {en: "A watermark estimates event-time progress so stateful operators can finalize windows despite late events.", vi: "Watermark ước tính tiến độ event-time để operator stateful kết thúc window dù event đến muộn."}
       requires: [serving]
     - id: shuffle-data-exchange
       layer: 22
       slide: tech/spark/spark-overview-driver-executors-and-shuffle
-      label: {en: Shuffle data exchange, vi: Trao doi du lieu shuffle}
-      description: {en: "A distributed repartition boundary that moves records between workers and often dominates execution cost.", vi: "Ranh gioi repartition phan tan chuyen record giua worker va thuong chiem phan lon chi phi execution."}
+      label: {en: Shuffle data exchange, vi: Trao đổi dữ liệu shuffle}
+      description: {en: "A distributed repartition boundary that moves records between workers and often dominates execution cost.", vi: "Ranh giới repartition phân tán chuyển record giữa worker và thường chiếm phần lớn chi phí execution."}
       requires: [formats]
     - id: least-privilege-data-access
       layer: 17
       slide: tech/aws-data-stack/troubleshooting-iam-and-query-failures
       label: {en: Least-privilege data access, vi: Data access least-privilege}
-      description: {en: "Grant the narrow identity, object and key permissions needed by one workload.", vi: "Cap quyen identity, object va key hep ma mot workload can."}
+      description: {en: "Grant the narrow identity, object and key permissions needed by one workload.", vi: "Cấp quyền identity, object và key hẹp mà một workload cần."}
       requires: [security, governance]
     - id: infrastructure-plan-review
       layer: 11
       slide: tech/terraform/lab-review-a-risky-infrastructure-plan
       label: {en: Infrastructure plan review, vi: Review infrastructure plan}
-      description: {en: "Review resource identity, replacement and data impact before applying infrastructure changes.", vi: "Review identity resource, replacement va tac dong data truoc khi apply thay doi infrastructure."}
+      description: {en: "Review resource identity, replacement and data impact before applying infrastructure changes.", vi: "Review identity resource, replacement và tác động data trước khi apply thay đổi infrastructure."}
       requires: [devops, reliability]
     - id: data-quality-contract
       layer: 8
       slide: l08/design-pattern-the-data-test-pyramid
       label: {en: Data quality contract, vi: Data quality contract}
-      description: {en: "Explicit expectations for schema, freshness, uniqueness and acceptable values at a dataset boundary.", vi: "Ky vong ro rang ve schema, freshness, uniqueness va gia tri chap nhan tai ranh gioi dataset."}
+      description: {en: "Explicit expectations for schema, freshness, uniqueness and acceptable values at a dataset boundary.", vi: "Kỳ vọng rõ ràng về schema, freshness, uniqueness và giá trị chấp nhận tại ranh giới dataset."}
       requires: [quality, governance]
     - id: semantic-metric-definition
       layer: 6
       slide: l06/semantic-and-metrics-layer-one-definition-per-metric
-      label: {en: Governed metric definition, vi: Dinh nghia metric co governance}
-      description: {en: "A shared metric definition with grain, filters, owner and access policy.", vi: "Dinh nghia metric chung gom grain, filter, owner va access policy."}
+      label: {en: Governed metric definition, vi: Định nghĩa metric có governance}
+      description: {en: "A shared metric definition with grain, filters, owner and access policy.", vi: "Định nghĩa metric chung gồm grain, filter, owner và access policy."}
       requires: [semantic, modeling]
     - id: window-function-frame
       layer: 1

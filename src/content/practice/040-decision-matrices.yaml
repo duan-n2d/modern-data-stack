@@ -28,7 +28,7 @@ slides:
         - en: Minutes to hours of latency is acceptable; a small team; simpler operations
           vi: Chấp nhận độ trễ từ vài phút đến vài giờ; đội nhỏ; vận hành đơn giản
         - en: Seconds of latency pay for themselves; the team can run stateful streaming
-          vi: Độ trễ vài giây đúng giá; đội vận hành được streaming có state
+          vi: Độ trễ vài giây đáng giá; đội vận hành được streaming có state
         - en: Moving to streaming needs event design, replay and reconciliation; the reverse loses freshness
           vi: Chuyển sang streaming cần thiết kế sự kiện, replay và đối soát; chiều ngược lại mất độ mới
       - - en: "Lakehouse format (A: Iceberg, B: Delta Lake)"

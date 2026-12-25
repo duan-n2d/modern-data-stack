@@ -42,7 +42,7 @@ slides:
         tag: senior
         p:
           en: Combining batch and streaming without duplicating logic.
-          vi: Kết hợp batch và streaming mà không nhân ??i logic.
+          vi: Kết hợp batch và streaming mà không nhân đôi logic.
       - h:
           en: Serving and tooling
           vi: Phục vụ và công cụ
@@ -159,7 +159,7 @@ slides:
         tag: senior
         p:
           en: Overwrite a partition or merge by key. Never append blindly on retry.
-          vi: Ghi đã một partition hoặc merge theo khóa. Không bao giờ append mù quáng khi retry.
+          vi: Ghi đè một partition hoặc merge theo khóa. Không bao giờ append mù quáng khi retry.
       - h:
           en: Parameterize by logical date
           vi: Tham số hóa theo logical date
@@ -365,7 +365,8 @@ slides:
 
           @app.get("/v1/revenue")
           def revenue(country: str, tenant_id: str = Depends(current_tenant)):
-              rows = con.execute(
+              # one cursor per request: threads cannot share a connection
+              rows = con.cursor().execute(
                   """
                   select date_trunc('month', ordered_at) as month, sum(amount) as revenue
                   from marts.fct_orders
@@ -405,6 +406,10 @@ slides:
     n:
       en: "Sketch only: add rate limits, pagination, input validation, observability and an error contract before production."
       vi: "Chỉ là bản phác: thêm rate limit, phân trang, kiểm tra đầu vào, observability và hợp đồng lỗi trước khi lên production."
+    refs:
+      - [DuckDB multiple Python threads, https://duckdb.org/docs/2.0/guides/python/multiple_threads]
+      - [FastAPI concurrency, https://fastapi.tiangolo.com/async/]
+    checked: {on: "2026-12-25", applies: "DuckDB 2.0"}
   - id: the-data-engineers-toolkit-cli-and-integration-tools
     k: code
     t:
@@ -412,7 +417,7 @@ slides:
       vi: "Bộ công cụ của data engineer: CLI và công cụ tích hợp"
     lead:
       en: Small command-line tools solve a surprising share of daily problems. Integration CLIs move data between systems.
-      vi: Các công cụ dòng lệnh nhỏ giải quyết một phần đúng ngạc nhiên các vấn đề hằng ngày. CLI tích hợp chuyển dữ liệu giữa các hệ thống.
+      vi: Các công cụ dòng lệnh nhỏ giải quyết một phần đáng ngạc nhiên các vấn đề hằng ngày. CLI tích hợp chuyển dữ liệu giữa các hệ thống.
     blocks:
       - lang: bash
         title: toolkit_examples.sh

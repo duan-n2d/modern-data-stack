@@ -129,7 +129,7 @@ slides:
       - - en: 06 Delivery semantics
           vi: 06 Ngữ nghĩa phân phối
         - en: At-most/at-least/exactly-once, transactions
-          vi: At-most/at-least/exactly-once, transaction
+          vi: At-most/at-least/exactly-once và transaction
         - en: Design an end-to-end exactly-once pipeline
           vi: Thiết kế pipeline exactly-once đầu-cuối
       - - en: 07 Storage
@@ -477,7 +477,7 @@ slides:
         - en: Wrong key, partition count changed, or retries without idempotence
           vi: Sai key, số partition đổi, hoặc retry không idempotent
         - en: Compare offsets and timestamps for that key
-          vi: So sánh offset và timestamp của key đã
+          vi: So sánh offset và timestamp của key đó
         - en: Fix the key; enable idempotence; migrate to a new topic when resizing
           vi: Sửa key; bật idempotence; chuyển sang topic mới khi đổi cỡ
       - - en: Slow rebalances and many open files
@@ -555,17 +555,18 @@ slides:
       - - en: Replication and ISR
           vi: Replication và ISR
         - en: Followers fetch from the leader. The in-sync replica set is those keeping up. The high watermark is the highest offset replicated to all ISR; consumers read up to it.
-          vi: Follower fetch từ leader. Tập ISR gồm các replica theo kịp. High watermark là offset cao nhất đã replicate tới mọi ISR; consumer đọc đến mức đã.
+          vi: Follower fetch từ leader. Tập ISR gồm các replica theo kịp. High watermark là offset cao nhất đã replicate tới mọi ISR; consumer đọc đến mức đó.
         - en: A lagging follower leaves the ISR; if the leader fails, a new leader is elected from the ISR
           vi: Follower tụt lại rời ISR; nếu leader hỏng, leader mới được bầu từ ISR
         - "`replica.lag.time.max.ms`, `min.insync.replicas`, `unclean.leader.election.enable`"
       - - en: Group coordinator and rebalance
           vi: Group coordinator và rebalance
-        - en: Members join the group; one is the leader and computes the assignment; the coordinator distributes it. Cooperative protocols move only the affected partitions.
-          vi: Các thành viên tham gia group; một người là leader và tính phân công; coordinator phân phối. Giao thức hợp tác chỉ chuyển các partition bị ảnh hưởng.
+        - en: "Classic protocol (still the client default in 4.4): members join, and one is the leader and computes the assignment. The cooperative assignor moves only the affected partitions. New protocol (`group.protocol=consumer`, production-ready since 4.0): the broker computes the assignment and moves partitions step by step, with no group-wide pause."
+          vi: "Giao thức classic (vẫn là mặc định của client trong 4.4): các thành viên tham gia, một thành viên là leader và tính phân công. Assignor hợp tác chỉ chuyển các partition bị ảnh hưởng. Giao thức mới (`group.protocol=consumer`, sẵn sàng cho production từ 4.0): broker tính phân công và chuyển partition từng bước, không dừng cả group."
         - en: A member missing heartbeats or exceeding the poll interval is removed and a rebalance starts
           vi: Thành viên mất heartbeat hoặc vượt ngưỡng poll bị loại và rebalance bắt đầu
-        - "`session.timeout.ms`, `heartbeat.interval.ms`, `max.poll.interval.ms`"
+        - en: "`group.protocol`, `max.poll.interval.ms`; classic only: `session.timeout.ms`, `heartbeat.interval.ms`, `partition.assignment.strategy`"
+          vi: "`group.protocol`, `max.poll.interval.ms`; chỉ cho classic: `session.timeout.ms`, `heartbeat.interval.ms`, `partition.assignment.strategy`"
       - - en: Idempotent producer
           vi: Producer idempotent
         - en: The broker tracks a producer ID and a sequence number per partition and drops duplicates.
@@ -592,14 +593,19 @@ slides:
         - en: A Raft quorum stores cluster metadata as a log and elects partition leaders.
           vi: Quorum Raft lưu metadata cluster dưới dạng log và bầu leader cho partition.
         - en: Losing a controller quorum freezes metadata changes, not data already being served
-          vi: Mất quorum controller làm đúng băng thay đổi metadata, không ảnh hưởng dữ liệu đang phục vụ
-        - "`process.roles`, `controller.quorum.voters`"
+          vi: Mất quorum controller làm đóng băng thay đổi metadata, không ảnh hưởng dữ liệu đang phục vụ
+        - en: "`process.roles`, `controller.quorum.bootstrap.servers` (dynamic quorum; `controller.quorum.voters` is the older static form)"
+          vi: "`process.roles`, `controller.quorum.bootstrap.servers` (quorum động; `controller.quorum.voters` là dạng tĩnh cũ)"
     cap:
       en: Setting names and defaults vary by Kafka version. Confirm them in the documentation for your release.
       vi: Tên và mặc định của cấu hình thay đổi theo phiên bản Kafka. Hãy xác nhận trong tài liệu của bản bạn dùng.
     n:
-      en: "This is the Level 3 reference table: each row explains a mechanism, what breaks, and which knob you turn."
-      vi: "Đây là bảng tham chiếu Level 3: mỗi hàng giải thích một cơ chế, cái gì có thể hỏng và núm nào cần vặn."
+      en: "This is the Level 3 reference table: each row explains a mechanism, what breaks, and which knob you turn. With the new consumer protocol, session timeout and heartbeat are set on the broker: `group.consumer.session.timeout.ms` and `group.consumer.heartbeat.interval.ms`."
+      vi: "Đây là bảng tham chiếu Level 3: mỗi hàng giải thích một cơ chế, cái gì có thể hỏng và núm nào cần vặn. Với giao thức consumer mới, session timeout và heartbeat được đặt trên broker: `group.consumer.session.timeout.ms` và `group.consumer.heartbeat.interval.ms`."
+    refs:
+      - [Kafka consumer rebalance protocol, https://kafka.apache.org/44/operations/consumer-rebalance-protocol/]
+      - [Kafka KRaft, https://kafka.apache.org/44/operations/kraft/]
+    checked: {on: "2026-12-25", applies: "Kafka 4.4"}
   - id: kafka-lifecycle-from-producer-to-consumer
     k: lifecycle
     mod: [internals]

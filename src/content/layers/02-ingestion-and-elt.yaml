@@ -249,7 +249,8 @@ slides:
                   resp = requests.get(
                       "https://api.example.com/v1/orders",
                       params={
-                          "updated_since": updated_at.last_value,
+                          # not last_value: it moves after each page
+                          "updated_since": updated_at.start_value,
                           "page": page,
                           "per_page": 500,
                       },
@@ -314,6 +315,9 @@ slides:
     n:
       en: "The dlt resource declares a primary key and merge disposition, so re-running the pipeline updates rows rather than duplicating them. The SQL on the right is the same idea expressed manually. The senior point is about deletes: any design that ignores them drifts from the source."
       vi: "Resource dlt khai báo primary key và merge disposition, nên chạy lại pipeline sẽ cập nhật các dòng thay vì tạo trùng. SQL bên phải là cùng ý tưởng được viết thủ công. Điểm senior nằm ở delete: mọi thiết kế bỏ qua chúng sẽ lệch dần khỏi nguồn."
+    refs:
+      - [dlt incremental cursor, https://dlthub.com/docs/general-usage/incremental/cursor]
+    checked: {on: "2026-12-25", applies: "dlt 1.34"}
   - id: design-patterns-and-best-practices
     k: cards
     t:
@@ -500,7 +504,7 @@ slides:
         - en: How do you make a load idempotent?
           vi: Bạn làm một load idempotent bằng cách nào?
         - en: When is streaming not worth it?
-          vi: Khi nào streaming không đúng?
+          vi: Khi nào streaming không đáng?
         - en: A source adds a column and changes another’s type. What happens in your stack?
           vi: Một nguồn thêm một cột và đổi kiểu của cột khác. Chuyện gì xảy ra trong stack của bạn?
         - en: How would you backfill 90 days without double counting?

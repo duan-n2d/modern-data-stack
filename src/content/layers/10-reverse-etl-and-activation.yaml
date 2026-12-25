@@ -84,7 +84,8 @@ slides:
           vi: Chi phí tăng theo mức sử dụng; thêm một hệ thống cần quản trị
         - en: Subscription (plan and usage based)
           vi: Subscription (theo gói và mức sử dụng)
-      - - Census
+      - - en: Fivetran Activations (formerly Census)
+          vi: Fivetran Activations (trước đây là Census)
         - Reverse ETL
         - en: Syncing modeled data to operational tools
           vi: Đồng bộ dữ liệu đã mô hình hóa sang các công cụ vận hành
@@ -92,8 +93,8 @@ slides:
           vi: Sync trưởng thành; mô hình hóa thân thiện với dbt; diffing tốt
         - en: Overlap with other tools; cost at scale
           vi: Chồng chéo với công cụ khác; chi phí ở quy mô lớn
-        - en: Subscription (plan and usage based)
-          vi: Subscription (theo gói và mức sử dụng)
+        - en: Part of Fivetran; usage based (monthly active rows)
+          vi: Thuộc Fivetran; theo mức sử dụng (monthly active rows)
       - - RudderStack
         - en: Customer data pipeline (event collection and reverse ETL)
           vi: Customer data pipeline (thu thập event và reverse ETL)
@@ -102,9 +103,9 @@ slides:
         - en: Open-source roots; warehouse-first; event routing
           vi: Gốc mã nguồn mở; warehouse-first; routing event
         - en: Self-hosted option adds operations; fewer packaged audience features
-          vi: Tùy chọn self-hosted tăng công vận hành; ít tính năng audience đúng gói sẵn hơn
-        - en: Open source plus managed plans
-          vi: Mã nguồn mở cộng gói managed
+          vi: Tùy chọn self-hosted tăng công vận hành; ít tính năng audience đóng gói sẵn hơn
+        - en: Source-available server (Elastic License 2.0) plus managed plans
+          vi: Server source-available (Elastic License 2.0) cộng gói managed
       - - Segment
         - en: Customer data platform
           vi: Nền tảng dữ liệu khách hàng
@@ -122,6 +123,10 @@ slides:
     n:
       en: "Two categories again: reverse ETL tools read from the warehouse; CDPs collect events from products. Many teams use one of each, with the warehouse as the shared source."
       vi: "Lại là hai nhóm: công cụ reverse ETL đọc từ warehouse; CDP thu thập event từ sản phẩm. Nhiều team dùng mỗi loại một công cụ, với warehouse là nguồn chung."
+    refs:
+      - ["Fivetran: Census migration FAQ", https://fivetran.com/docs/activations/census-migration-faq]
+      - [RudderStack server license, https://github.com/rudderlabs/rudder-server/blob/master/LICENSE]
+    checked: {on: "2026-12-25"}
   - id: deep-dive-an-activation-model-and-a-resilient-sync
     k: code
     t:
@@ -147,6 +152,8 @@ slides:
         title: sync_contacts.py (custom sync, for illustration)
         code: |-
           import time
+          from datetime import datetime, timezone
+          from email.utils import parsedate_to_datetime
 
           import requests
 
@@ -154,28 +161,50 @@ slides:
           RETRYABLE = {429, 500, 502, 503, 504}
 
 
+          def retry_delay(resp, attempt: int) -> float:
+              """Retry-After is seconds or an HTTP date; without a usable value, back off."""
+              value = resp.headers.get("Retry-After") if resp is not None else None
+              if value:
+                  try:
+                      return max(0.0, float(value))
+                  except ValueError:
+                      pass
+                  try:
+                      wait = parsedate_to_datetime(value) - datetime.now(timezone.utc)
+                      return max(0.0, wait.total_seconds())
+                  except (TypeError, ValueError):
+                      pass
+              return float(2 ** attempt)
+
+
           def upsert_contact(row: dict, token: str, max_attempts: int = 5) -> None:
               for attempt in range(1, max_attempts + 1):
-                  resp = requests.put(
-                      f"{API}/{row['customer_id']}",  # idempotent: keyed by external id
-                      json={"email": row["email"], "lifecycle_stage": row["lifecycle_stage"]},
-                      headers={"Authorization": f"Bearer {token}"},
-                      timeout=30,
-                  )
+                  try:
+                      resp = requests.put(
+                          f"{API}/{row['customer_id']}",  # idempotent: keyed by external id
+                          json={"email": row["email"], "lifecycle_stage": row["lifecycle_stage"]},
+                          headers={"Authorization": f"Bearer {token}"},
+                          timeout=30,
+                      )
+                  except (requests.Timeout, requests.ConnectionError):
+                      if attempt == max_attempts:
+                          raise
+                      time.sleep(retry_delay(None, attempt))
+                      continue
                   if resp.status_code < 300:
                       return
                   if resp.status_code not in RETRYABLE or attempt == max_attempts:
                       raise RuntimeError(
                           f"CRM rejected {row['customer_id']}: {resp.status_code} {resp.text[:200]}"
                       )
-                  time.sleep(float(resp.headers.get("Retry-After", 2 ** attempt)))
+                  time.sleep(retry_delay(resp, attempt))
     points:
       - h:
           en: Consent in the model
           vi: Consent trong model
         p:
-          en: Filter on opt-in and region in SQL so no sync can bypass it.
-          vi: Lọc theo opt-in và region trong SQL để không sync nào có thể bỏ qua.
+          en: Filter on opt-in and region in SQL so no sync adds a contact without consent. An upsert-only sync never sends a withdrawal, so detect rows that left the model and delete, clear or suppress them in the destination.
+          vi: Lọc theo opt-in và region trong SQL để không sync nào thêm contact chưa có consent. Sync chỉ upsert không bao giờ gửi đi việc rút consent, nên hãy phát hiện các dòng đã rời khỏi model rồi xóa, làm trống hoặc suppress chúng ở destination.
       - h:
           en: Sync only changes
           vi: Chỉ sync thay đổi
@@ -198,6 +227,10 @@ slides:
     n:
       en: "The first file is about governance: consent filtering lives in the model. The second shows the mechanics a reverse ETL tool hides for you: retries with backoff and idempotent writes. Know them even if you buy the tool."
       vi: "File đầu nói về governance: lọc consent nằm trong model. File thứ hai cho thấy cơ chế mà công cụ reverse ETL giấu đi: retry với backoff và ghi idempotent. Hãy nắm chúng dù bạn mua công cụ."
+    refs:
+      - ["RFC 9110: Retry-After", https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3]
+      - ["Hightouch: delete behavior", https://docs.hightouch.com/syncs/overview]
+    checked: {on: "2026-12-25"}
   - id: design-patterns-sync-modes-and-failure-handling
     k: cards
     t:

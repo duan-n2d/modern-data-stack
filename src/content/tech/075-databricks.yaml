@@ -20,7 +20,7 @@ slides:
       vi: Dữ liệu nằm trong object storage ở định dạng mở. Compute được bật và tắt theo nhu cầu.
     n:
       en: "The message: separate control from compute, keep data in open formats, and govern centrally. That is the lakehouse pitch in architectural terms."
-      vi: "Thông điệp: tách control khỏi compute, giữ dữ liệu ở định dạng mở và governance tập trung. Đã là lời chào hàng của lakehouse về mặt kiến trúc."
+      vi: "Thông điệp: tách control khỏi compute, giữ dữ liệu ở định dạng mở và governance tập trung. Đó là lời chào hàng của lakehouse về mặt kiến trúc."
   - id: components
     k: components
     mod: [fundamentals]

@@ -57,7 +57,12 @@ slides:
           --conf spark.sql.catalog.lake.io-impl=org.apache.iceberg.aws.s3.S3FileIO
           --conf spark.sql.catalog.lake.s3.endpoint=http://minio:9000
           --conf spark.sql.catalog.lake.s3.path-style-access=true
-          # plus the catalog credentials and S3 access settings your deployment requires
+          # The streaming checkpoint (s3a://) uses Hadoop S3A, not S3FileIO, so it needs its own settings
+          # and the org.apache.hadoop:hadoop-aws package that matches your Spark build's Hadoop version
+          --conf spark.hadoop.fs.s3a.endpoint=http://minio:9000
+          --conf spark.hadoop.fs.s3a.endpoint.region=us-east-1
+          --conf spark.hadoop.fs.s3a.path.style.access=true
+          # plus the catalog credentials and the S3 credentials for both clients (s3.* and fs.s3a.*)
       - lang: sql
         title: create_events.sql (Spark SQL)
         code: |-
@@ -119,8 +124,13 @@ slides:
           en: Catalog and S3 option names depend on Iceberg and catalog versions. Confirm them in the docs.
           vi: Tên tùy chọn catalog và S3 phụ thuộc phiên bản Iceberg và catalog. Hãy xác nhận trong tài liệu.
     n:
-      en: "Show the three layers of configuration: the catalog connection, the table design and the streaming job. Authentication to Polaris and MinIO is deliberately left as a placeholder."
-      vi: "Cho thấy ba lớp cấu hình: kết nối catalog, thiết kế bảng và job streaming. Xác thực tới Polaris và MinIO cố ý để chỗ giữ chỗ."
+      en: "Show the three layers of configuration: the catalog connection, the table design and the streaming job. Authentication to Polaris and MinIO is deliberately left as a placeholder. MinIO is used here only as a local S3 endpoint; its open source repository is archived, so use a maintained S3-compatible store in production."
+      vi: "Cho thấy ba lớp cấu hình: kết nối catalog, thiết kế bảng và job streaming. Xác thực tới Polaris và MinIO cố ý để chỗ giữ chỗ. MinIO ở đây chỉ đóng vai trò endpoint S3 cục bộ; repository mã nguồn mở của nó đã bị archive, nên trong production hãy dùng một kho tương thích S3 còn được bảo trì."
+    refs:
+      - ["Hadoop S3A: third-party stores", https://hadoop.apache.org/docs/current/hadoop-aws/tools/hadoop-aws/third_party_stores.html]
+      - ["Hadoop S3A: connecting", https://hadoop.apache.org/docs/current/hadoop-aws/tools/hadoop-aws/connecting.html]
+      - [MinIO repository, https://github.com/minio/minio]
+    checked: {on: "2026-12-25", applies: "Hadoop 3.5"}
   - id: scenario-c-failure-simulations
     k: table
     t:
@@ -177,9 +187,9 @@ slides:
         - en: Dedupe step removes duplicates; counts reconcile
           vi: Bước dedupe loại bỏ trùng; số dòng đối soát khớp
       - - en: Bad overwrite
-          vi: Ghi đã sai
+          vi: Ghi đè sai
         - en: Overwrite a partition by mistake
-          vi: Ghi đã nhầm một partition
+          vi: Ghi đè nhầm một partition
         - en: Recover with a snapshot rollback
           vi: Khôi phục bằng rollback snapshot
         - en: Row counts and checksums match before the mistake
@@ -189,7 +199,7 @@ slides:
       vi: Các thủ tục bảo trì là một phần của nền tảng, nên hãy test như code production.
     n:
       en: "The memorable simulation is the small-files one: learners watch the cost of a seemingly harmless trigger setting."
-      vi: "Mô phỏng đúng nhớ là file nhỏ: người học thấy cái giá của một cấu hình trigger tưởng chừng vô hại."
+      vi: "Mô phỏng đáng nhớ là file nhỏ: người học thấy cái giá của một cấu hình trigger tưởng chừng vô hại."
   - id: scenario-c-lab-performance-test-and-design-review
     k: lab
     t:

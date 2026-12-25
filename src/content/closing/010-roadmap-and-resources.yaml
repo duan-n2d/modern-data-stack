@@ -109,8 +109,8 @@ slides:
               en: Schema drift, late sources, partial loads and non-idempotent reruns. Orchestration and freshness checks catch them.
               vi: Lệch schema, nguồn đến trễ, load dở dang và chạy lại không idempotent. Điều phối và kiểm tra freshness bắt được chúng.
     n:
-      en: "This is the default most teams should start from. Technology options: Airbyte or Fivetran, Python, S3 or MinIO, Iceberg, Spark or Trino, dbt, Airflow."
-      vi: "Đây là mặc định hầu hết đội nên bắt đầu. Lựa chọn công nghệ: Airbyte hoặc Fivetran, Python, S3 hoặc MinIO, Iceberg, Spark hoặc Trino, dbt, Airflow."
+      en: "This is the default most teams should start from. Technology options: Airbyte or Fivetran, Python, S3 or a maintained S3-compatible store, Iceberg, Spark or Trino, dbt, Airflow."
+      vi: "Đây là mặc định hầu hết đội nên bắt đầu. Lựa chọn công nghệ: Airbyte hoặc Fivetran, Python, S3 hoặc một kho tương thích S3 còn được bảo trì, Iceberg, Spark hoặc Trino, dbt, Airflow."
   - id: reference-architecture-b-real-time-streaming-platform
     k: stack
     t:
@@ -207,7 +207,7 @@ slides:
               vi: Workload identity và external secrets tránh lưu khóa; network policy giới hạn lưu lượng; GitOps triển khai trạng thái đã khai báo.
     n:
       en: Kubernetes pays off when you run many services and need a shared platform. For a small team, managed services are usually cheaper to operate.
-      vi: Kubernetes đúng giá khi bạn chạy nhiều dịch vụ và cần nền tảng dùng chung. Với đội nhỏ, dịch vụ managed thường rẻ hơn để vận hành.
+      vi: Kubernetes đáng giá khi bạn chạy nhiều dịch vụ và cần nền tảng dùng chung. Với đội nhỏ, dịch vụ managed thường rẻ hơn để vận hành.
   - id: reference-architecture-e-ai-powered-data-platform
     k: stack
     t:
@@ -266,8 +266,8 @@ slides:
             vi: Metabase hoặc|Lightdash|ứng dụng Streamlit
         - - - en: Orchestration
               vi: Điều phối
-            - en: GitHub Actions cron or the dbt Cloud scheduler
-              vi: cron GitHub Actions hoặc scheduler của dbt Cloud
+            - en: GitHub Actions cron or the dbt platform scheduler
+              vi: cron GitHub Actions hoặc scheduler của dbt platform
           - [{en: Quality, vi: Chất lượng}, {en: "dbt tests plus freshness checks, alerts to a Slack channel", vi: "dbt test cùng kiểm tra freshness, cảnh báo về kênh Slack"}]
           - [{en: Governance, vi: Quản trị}, {en: "Roles by schema, README per mart, owners in YAML, no PII in raw sandboxes", vi: "Role theo schema, README mỗi mart, owner trong YAML, không PII trong sandbox raw"}]
           - [DevOps, {en: "One repository, pull-request review, Slim CI, Terraform for warehouse basics", vi: "Một repository, review pull request, Slim CI, Terraform cho warehouse cơ bản"}]
@@ -300,8 +300,8 @@ slides:
             vi: dbt với contract|Slim CI, unit test|package dùng chung
           - en: dbt Semantic Layer|or Cube for|certified metrics
             vi: dbt Semantic Layer|hoặc Cube cho|metric đã chứng nhận
-          - en: Looker, Power BI|or Tableau|Hightouch or Census|ML notebooks
-            vi: Looker, Power BI|hoặc Tableau|Hightouch hoặc Census|notebook ML
+          - en: Looker, Power BI|or Tableau|Hightouch or Fivetran|ML notebooks
+            vi: Looker, Power BI|hoặc Tableau|Hightouch hoặc Fivetran|notebook ML
         - - - en: Orchestration
               vi: Điều phối
             - en: Dagster or managed Airflow; asset checks and freshness SLAs on key tables
@@ -744,11 +744,11 @@ slides:
           - en: Build a small end-to-end stack locally with DuckDB, dbt and an orchestrator
             vi: Xây dựng một stack end-to-end nhỏ ở local với DuckDB, dbt và một orchestrator
           - en: Contribute to an open-source package or fix docs
-            vi: Đúng góp cho một package open-source hoặc sửa tài liệu
+            vi: Đóng góp cho một package open-source hoặc sửa tài liệu
           - en: Do a postmortem on a past incident
             vi: Làm postmortem cho một sự cố trong quá khứ
           - en: Mentor someone and write down what you learned
-            vi: Mentor ai đã và ghi lại những gì bạn học được
+            vi: Mentor ai đó và ghi lại những gì bạn học được
     n:
       en: Resources change; fundamentals do not. Check current editions and documentation versions. The best learning is deliberate practice on a real system with real stakes.
       vi: Tài nguyên thay đổi; nền tảng cơ bản thì không. Hãy kiểm tra các edition và phiên bản tài liệu hiện hành. Cách học tốt nhất là thực hành có chủ đích trên hệ thống thật với rủi ro thật.

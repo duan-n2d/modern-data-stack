@@ -386,7 +386,7 @@ slides:
               - en: Shared text between neighbours
                 vi: Phần văn bản chung giữa chunk liền kề
               - en: Prevents cutting an answer in half; adds storage
-                vi: Tránh cắt ??i câu trả lời; tốn thêm lưu trữ
+                vi: Tránh cắt đôi câu trả lời; tốn thêm lưu trữ
             - - en: Embedding model and dimension
                 vi: Embedding model và số chiều
               - en: Vector length, for example 768 or 1536
@@ -443,7 +443,7 @@ slides:
             )
     n:
       en: "Spend time on chunking and hybrid search before touching the model. For structured data, retrieve schemas and metric definitions rather than raw rows: that is RAG over your semantic layer."
-      vi: "Hãy dành thời gian cho chunking và tìm kiếm hybrid trước khi đụng tới model. Với dữ liệu có cấu trúc, truy xuất schema và định nghĩa metric thay vì dòng thô: đã là RAG trên semantic layer của bạn."
+      vi: "Hãy dành thời gian cho chunking và tìm kiếm hybrid trước khi đụng tới model. Với dữ liệu có cấu trúc, truy xuất schema và định nghĩa metric thay vì dòng thô: đó là RAG trên semantic layer của bạn."
   - id: graphs-knowledge-graphs-and-graphrag
     k: stack
     t:
@@ -730,7 +730,7 @@ slides:
             vi: Làm chi phí và lỗi nhìn thấy được
     n:
       en: The senior contribution is judgment about where AI belongs and the engineering that makes it measurable and safe.
-      vi: Đúng góp của senior là phán đoán AI nên đặt ở đâu và kỹ thuật làm nó đo được và an toàn.
+      vi: Đóng góp của senior là phán đoán AI nên đặt ở đâu và kỹ thuật làm nó đo được và an toàn.
   - id: ai-engineering-lab-rag-with-evaluation-and-access
     k: lab
     t:

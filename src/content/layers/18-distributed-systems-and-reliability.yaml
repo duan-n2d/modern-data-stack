@@ -7,7 +7,7 @@ slides:
       vi: "Hệ thống phân tán và độ tin cậy: vì sao hỏng và cách sống sót"
     lead:
       en: Kafka, Spark, Flink, Iceberg and warehouses are all distributed systems. Their behaviour under failure follows a small set of ideas worth learning once.
-      vi: Kafka, Spark, Flink, Iceberg và warehouse đều là hệ thống phân tán. Hành vi của chúng khi lỗi theo một tập ý tưởng nhỏ, đúng học một lần cho chắc.
+      vi: Kafka, Spark, Flink, Iceberg và warehouse đều là hệ thống phân tán. Hành vi của chúng khi lỗi theo một tập ý tưởng nhỏ, đáng học một lần cho chắc.
     cols: 3
     cards:
       - h:
@@ -54,7 +54,7 @@ slides:
           vi: Đồng hồ lệch, sự kiện đến muộn và sai thứ tự. Dùng event time, watermark và offset đơn điệu.
     n:
       en: This layer is the one that explains why a pipeline duplicated rows after a retry, or why a consumer processed an event twice after a rebalance.
-      vi: Lớp này giải thích vì sao pipeline nhân ??i dòng sau retry, hoặc vì sao consumer xử lý một sự kiện hai lần sau rebalance.
+      vi: Lớp này giải thích vì sao pipeline nhân đôi dòng sau retry, hoặc vì sao consumer xử lý một sự kiện hai lần sau rebalance.
   - id: cap-and-consistency-in-the-data-stack
     k: table
     t:
@@ -189,7 +189,7 @@ slides:
         tag: senior
         p:
           en: At-least-once delivery plus idempotent or transactional processing. It is an end-to-end property, not a switch.
-          vi: Giao ít nhất một lần cộng xử lý idempotent hoặc giao dịch. Đã là thuộc tính đầu-cuối, không phải công tắc bật tắt.
+          vi: Giao ít nhất một lần cộng xử lý idempotent hoặc giao dịch. Đó là thuộc tính đầu-cuối, không phải công tắc bật tắt.
       - h:
           en: Dedupe key
           vi: Khóa chống trùng

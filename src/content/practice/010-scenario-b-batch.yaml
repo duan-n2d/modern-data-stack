@@ -51,13 +51,14 @@ slides:
         title: warehouse_daily.py
         code: |-
           import pendulum
-          from airflow.decorators import dag, task
-          from airflow.operators.bash import BashOperator
+          from airflow.providers.standard.operators.bash import BashOperator
+          from airflow.sdk import CronDataIntervalTimetable, dag, task
 
 
           @dag(
               dag_id="warehouse_daily",
-              schedule="0 2 * * *",
+              # scheduled runs: ds = the previous, complete day; in Airflow 3 a bare cron string gives ds = run day
+              schedule=CronDataIntervalTimetable("0 2 * * *", timezone="UTC"),
               start_date=pendulum.datetime(2026, 1, 1, tz="UTC"),
               catchup=False,
               max_active_runs=2,
@@ -84,10 +85,15 @@ slides:
 
           warehouse_daily()
       - lang: bash
-        title: backfill.sh (Airflow 2.x CLI)
+        title: backfill.sh (Airflow 3 CLI)
         code: |-
-          # Rerun 30 days with limited concurrency (the DAG's max_active_runs applies)
-          airflow dags backfill -s 2026-10-01 -e 2026-10-30 warehouse_daily
+          # Rerun the 30 days 2026-10-01 to 2026-10-30.
+          # A date means midnight, so --to-date is the next day.
+          # The backfill has its own concurrency limit, independent of the DAG's max_active_runs.
+          airflow backfill create --dag-id warehouse_daily \
+            --from-date 2026-10-01 --to-date 2026-10-31 \
+            --reprocess-behavior completed \
+            --max-active-runs 2
       - lang: sql
         title: rollback.sql (Snowflake)
         code: |-
@@ -111,7 +117,7 @@ slides:
         tag: senior
         p:
           en: Overwriting the partition for the logical date makes retries and backfills safe.
-          vi: Ghi đã partition của logical date làm retry và backfill an toàn.
+          vi: Ghi đè partition của logical date làm retry và backfill an toàn.
       - h:
           en: Data rollback
           vi: Rollback dữ liệu
@@ -123,11 +129,16 @@ slides:
           en: Version-specific CLI
           vi: CLI theo phiên bản
         p:
-          en: The backfill command differs in Airflow 3. Check the documentation for your version.
-          vi: Lệnh backfill khác ở Airflow 3. Hãy xem tài liệu của phiên bản bạn dùng.
+          en: Airflow 2 used `airflow dags backfill`; Airflow 3 replaced it with `airflow backfill create`. Airflow 2 reached end of life in April 2026.
+          vi: Airflow 2 dùng `airflow dags backfill`; Airflow 3 thay bằng `airflow backfill create`. Airflow 2 đã hết vòng đời hỗ trợ (end of life) từ tháng 4/2026.
     n:
       en: Helper functions such as load_partition_from_source are placeholders for your extract logic. The schema swap pattern is Snowflake syntax; other warehouses have equivalents such as table clones or snapshots.
       vi: Các hàm trợ giúp như load_partition_from_source là chỗ giữ chỗ cho logic extract của bạn. Mẫu hoán đổi schema là cú pháp Snowflake; warehouse khác có tương đương như clone bảng hoặc snapshot.
+    refs:
+      - [Airflow timetables, https://airflow.apache.org/docs/apache-airflow/stable/authoring-and-scheduling/timetable.html]
+      - [Upgrading to Airflow 3, https://airflow.apache.org/docs/apache-airflow/stable/installation/upgrading_to_airflow3.html]
+      - [Airflow backfill, https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/backfill.html]
+    checked: {on: "2026-12-25", applies: "Airflow 3.2–3.4"}
   - id: scenario-b-failure-simulations
     k: table
     t:
@@ -196,7 +207,7 @@ slides:
       vi: "Mỗi mô phỏng gắn với một kiểm soát: cổng, idempotency, contract, rollback, ngân sách."
     n:
       en: "Link every row to the layer that owns the control: orchestration, quality, modeling, DevOps, FinOps."
-      vi: "Nối từng hàng với layer sở hữu kiểm soát đã: điều phối, chất lượng, mô hình hóa, DevOps, FinOps."
+      vi: "Nối từng hàng với layer sở hữu kiểm soát đó: điều phối, chất lượng, mô hình hóa, DevOps, FinOps."
   - id: scenario-b-lab-performance-test-and-design-review
     k: lab
     t:

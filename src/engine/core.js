@@ -25,7 +25,7 @@ function registerGroup(list, kind, def){
 function TECH(def){ return registerGroup(ARCH, 'TECH', def); }
 function PRACTICE_GROUP(def){ return registerGroup(PRACTICE, 'PRACTICE_GROUP', def); }
 function CLOSING_SLIDES(slides){ slides.forEach(function(s){ CLOSING.push(s); }); }
-var META = [], PATHS = [], GRAPH_NODES = [], GRAPH_EDGES = [], CONCEPTS = [];
+var META = [], PATHS = [], TRACKS = [], GRAPH_NODES = [], GRAPH_EDGES = [], CONCEPTS = [];
 /* Register the parsed YAML documents the build embeds. Each doc is { file, data }. */
 function LOAD_CONTENT(docs){
   docs.forEach(function(doc){
@@ -34,6 +34,7 @@ function LOAD_CONTENT(docs){
       if(d.curriculum){
         META = d.curriculum.layers.map(function(l){ return { name: l.name, color: l.color, short: l.short }; });
         PATHS = d.curriculum.paths.map(function(p){ return { name: p.name, layers: p.layers.map(function(n){ return n - 1; }) }; });
+        TRACKS = d.curriculum.tracks || [];
       } else if(d.graph){
         (d.graph.nodes || []).forEach(function(n){ GRAPH_NODES.push({ id: n.id, sec: n.layer - 1, label: n.label, description: n.description }); });
         (d.graph.edges || []).forEach(function(e){ GRAPH_EDGES.push(e); });
@@ -46,9 +47,34 @@ function LOAD_CONTENT(docs){
     } catch(err){ throw new Error(doc.file + ': ' + err.message); }
   });
 }
+/* Find a slide by its key, for example "l03/comparison-matrix-choosing-a-platform" or "tech/kafka/architecture". */
+function slideByKey(key){
+  var cut = key.lastIndexOf('/'), group = key.slice(0, cut), id = key.slice(cut + 1), layer = /^l(\d+)$/.exec(group), name = group.split('/');
+  var list = layer ? DATA[layer[1] - 1] : group === 'closing' ? { slides: CLOSING } :
+    (name[0] === 'tech' ? ARCH : name[0] === 'practice' ? PRACTICE : []).filter(function(g){ return g.id === name[1]; })[0];
+  return list && list.slides.filter(function(s){ return s.id === id; })[0];
+}
 var LANG = 'en';
+/* Vietnamese for the interface. Slide content brings its own {en, vi} pairs. */
+var UI_VI = {
+  'Modern Data Engineering: From Foundations to Senior-Level Architecture': 'Modern Data Engineering: từ nền tảng đến kiến trúc cấp senior',
+  'Contents (M)': 'Mục lục (M)', 'Table of contents': 'Mục lục', 'Search slides (/)': 'Tìm slide (/)', 'Search': 'Tìm kiếm', 'Search slides and code': 'Tìm trong slide và code',
+  'Bookmark slide (B)': 'Đánh dấu slide (B)', 'Switch language (L)': 'Đổi ngôn ngữ (L)', 'Overview grid (O)': 'Lưới tổng quan (O)', 'Slide overview': 'Tổng quan các slide',
+  'Knowledge graph (G)': 'Đồ thị tri thức (G)', 'Knowledge graph': 'Đồ thị tri thức', 'Speaker notes (N)': 'Ghi chú (N)', 'Speaker notes.': 'Ghi chú.',
+  'Toggle light / dark': 'Đổi nền sáng / tối', 'Print / save as PDF': 'In / lưu PDF', 'Previous slide': 'Slide trước', 'Next slide': 'Slide sau',
+  'arrows / space / swipe': 'phím mũi tên / phím cách / vuốt', 'Copy': 'Chép', 'Copy code': 'Chép code',
+  'Introduction': 'Mở đầu', 'Progress': 'Tiến độ', 'Bookmarks': 'Slide đã đánh dấu', 'Closing': 'Tổng kết', 'Roadmap and resources': 'Lộ trình và tài liệu', 'No results': 'Không có kết quả',
+  'Appendix: how the tools work inside': 'Phụ lục: bên trong các công cụ', 'Practice: labs, knowledge checks, scenarios and incidents': 'Thực hành: lab, kiểm tra kiến thức, kịch bản và sự cố',
+  'Explore relationships across the data engineering topics': 'Khám phá quan hệ giữa các chủ đề data engineering', 'Find a concept': 'Tìm khái niệm', 'Close graph': 'Đóng đồ thị',
+  'Select a concept to inspect its connections.': 'Chọn một khái niệm để xem các liên kết của nó.', 'No concepts match this search.': 'Không có khái niệm nào khớp.',
+  'Connected concepts': 'Khái niệm liên quan', 'Outgoing': 'Đi ra', 'Incoming': 'Đi vào', 'Open topic': 'Mở chủ đề', 'Open layer': 'Mở layer',
+  'Must-know': 'Phải biết', 'Nice-to-have': 'Nên biết', 'Senior-level': 'Cấp senior', 'Anti-pattern': 'Cần tránh', 'Instead': 'Nên làm',
+  'Component': 'Thành phần', 'Role': 'Vai trò', 'Typical workflow': 'Quy trình thường gặp', 'Operating notes': 'Lưu ý vận hành',
+  'Overview / cards': 'Tổng quan', 'Table': 'Bảng', 'Diagram': 'Sơ đồ', 'Checklist': 'Checklist', 'Pitfalls': 'Lỗi thường gặp', 'Components / table': 'Thành phần', 'List': 'Danh sách', 'Knowledge check': 'Kiểm tra kiến thức', 'Lifecycle': 'Vòng đời', 'Incident': 'Sự cố'
+};
 function tx(v){
   if(v == null) return '';
+  if(LANG === 'vi' && typeof v === 'string' && Object.prototype.hasOwnProperty.call(UI_VI, v)) return UI_VI[v];
   if(typeof v === 'object' && v.en !== undefined) return (LANG === 'vi' && v.vi !== undefined) ? v.vi : v.en;
   return v;
 }
@@ -158,7 +184,7 @@ function codeBlock(b){
   var raw = b.code.replace(/^\n/, '').replace(/\s+$/, '');
   CODES.push(raw);
   return '<figure class="code"><figcaption><span class="t">' + esc(b.title || '') + '</span><span>' + esc(b.lang || 'text') +
-    '</span><button class="copy" data-i="' + (CODES.length - 1) + '" aria-label="Copy code">Copy</button></figcaption><pre tabindex="0"><code>' +
+    '</span><button class="copy" data-i="' + (CODES.length - 1) + '" aria-label="' + esc(tx('Copy code')) + '">' + esc(tx('Copy')) + '</button></figcaption><pre tabindex="0"><code>' +
     hl(raw, b.lang) + '</code></pre></figure>';
 }
 
@@ -225,6 +251,11 @@ function figure(v){
   }
   throw new Error('Invalid diagram reference');
 }
+/* A [label, url] pair opens a new tab. A plain "#/<slide key>" stays in the deck and is labelled with that slide's title. */
+function linkHTML(r){
+  if(typeof r === 'string') r = [(slideByKey(r.slice(2)) || {}).t, r]; // no title when a single file is validated
+  return '<a href="' + esc(r[1]) + '"' + (r[1].charAt(0) === '#' ? '' : ' target="_blank" rel="noopener noreferrer"') + '>' + esc(tx(r[0])) + '</a>';
+}
 /* Composable blocks for slides that mix a table, code, cards and a diagram. */
 function partHTML(p){
   if(p.table) return tableHTML(p.table.head, p.table.rows);
@@ -232,7 +263,7 @@ function partHTML(p){
   if(p.cards) return '<div class="grid ' + (p.cols ? 'c' + p.cols : '') + '">' + p.cards.map(function(c){ return cardHTML(c, p.plain !== false); }).join('') + '</div>';
   if(p.svg) return '<div class="fig">' + figure(p.svg) + '</div>';
   if(p.split) return '<div class="split even">' + p.split.map(function(col){ return '<div>' + partsHTML(col) + '</div>'; }).join('') + '</div>';
-  if(p.links) return '<p class="refs">' + p.links.map(function(r){ return '<a href="' + esc(r[1]) + '" target="_blank" rel="noopener noreferrer">' + esc(r[0]) + '</a>'; }).join('') + '</p>';
+  if(p.links) return '<p class="refs">' + p.links.map(linkHTML).join(' ') + '</p>';
   if(p.list) return listHTML(p.list);
   if(p.text) return '<p>' + inl(p.text) + '</p>';
   if(p.note) return '<p class="note">' + inl(p.note) + '</p>';
@@ -263,6 +294,15 @@ function modelHTML(o){
     '<div class="card plain"><h4>' + lab.io + '</h4><p><b>' + lab.inp + ':</b> ' + inl(o.input) + '</p><p><b>' + lab.out + ':</b> ' + inl(o.output) + '</p></div>' +
     '<div class="card plain" style="margin-top:12px"><h4>' + lab.vars + '</h4><p><b>' + lab.learned + ':</b> ' + inl(o.learned) + '</p><p><b>' + lab.hyper + ':</b> ' + inl(o.hyper) + '</p></div></div></div>' +
     '<div style="margin-top:14px">' + codeBlock(o.code) + '</div>';
+}
+/* Questions with one right answer (answer is 1-based). app.js handles answering and stores the choice. */
+function quizHTML(o){
+  return '<div class="quiz">' + o.questions.map(function(q, i){
+    return '<form class="card plain" data-q="' + q.id + '" data-answer="' + q.answer + '"><fieldset><legend>' + (i + 1) + '. ' + inl(q.q) + '</legend>' +
+      q.options.map(function(a, j){ return '<label><input type="radio" name="q-' + q.id + '" value="' + (j + 1) + '"><span>' + inl(a) + '</span></label>'; }).join('') +
+      '</fieldset><button class="ib" type="submit">' + X('Check answer', 'Kiểm tra đáp án') + '</button><div class="q-result" role="status"></div>' +
+      '<template><p>' + inl(q.why) + '</p><p><a href="#/' + q.slide + '">' + X('Review this topic', 'Ôn lại chủ đề này') + '</a></p></template></form>';
+  }).join('') + '</div>';
 }
 var INCIDENT_STEPS = [
   ['sym', L('1. Symptoms','1. Triệu chứng')], ['impact', L('2. Business impact','2. Tác động nghiệp vụ')], ['causes', L('3. Possible root causes','3. Nguyên nhân gốc có thể')],
@@ -304,6 +344,9 @@ function renderBody(s){
     case 'model':
       h = modelHTML(s);
       break;
+    case 'quiz':
+      h = quizHTML(s);
+      break;
     case 'lifecycle':
       h = '<div class="lc" style="margin-top:22px">' + s.steps.map(function(x){
         return '<div><h4>' + inl(x[0]) + '</h4><p>' + inl(x[1]) + '</p><small>' + esc(X('observe: ', 'quan sát: ')) + inl(x[2]) + '</small></div>';
@@ -344,6 +387,9 @@ function slideHTML(s, sec){
   if(s.lead) head += '<p class="lead">' + inl(s.lead) + '</p>';
   var notes = s.n ? '<aside class="notes"><b>' + esc(tx('Speaker notes.')) + '</b> ' + inl(s.n) + '</aside>' : '';
   var refs = '';
-  if(s.refs){ refs = '<p class="refs">' + esc(tx('Official documentation:')) + ' ' + s.refs.map(function(r){ return '<a href="' + r[1] + '" target="_blank" rel="noopener noreferrer">' + esc(r[0]) + '</a>'; }).join('') + '</p>'; }
+  if(s.refs){
+    refs = '<p class="refs">' + (s.checked ? '<b>' + X('Checked on ', 'Đã kiểm tra ngày ') + s.checked.on + (s.checked.applies ? ' (' + esc(tx(s.checked.applies)) + ')' : '') + '.</b> ' : '') +
+      X('Official documentation:', 'Tài liệu chính thức:') + ' ' + s.refs.map(linkHTML).join(' ') + '</p>';
+  }
   return '<div class="slide-in">' + head + renderBody(s) + refs + notes + '</div>';
 }

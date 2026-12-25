@@ -3,17 +3,17 @@ slides:
   - id: operations-lag-rebalance-and-retention
     k: table
     mod: [operations]
-    t: {en: "Kafka operations: lag, rebalances and retention", vi: "Van hanh Kafka: lag, rebalance va retention"}
-    lead: {en: "Operate Kafka from consumer behavior and partition health, not broker CPU alone.", vi: "Van hanh Kafka tu hanh vi consumer va suc khoe partition, khong chi tu CPU broker."}
-    head: [{en: Signal, vi: Tin hieu}, {en: Diagnose, vi: Chan doan}, {en: Action, vi: Hanh dong}]
+    t: {en: "Kafka operations: lag, rebalances and retention", vi: "Vận hành Kafka: lag, rebalance và retention"}
+    lead: {en: "Operate Kafka from consumer behavior and partition health, not broker CPU alone.", vi: "Vận hành Kafka từ hành vi consumer và sức khỏe partition, không chỉ từ CPU broker."}
+    head: [{en: Signal, vi: Tín hiệu}, {en: Diagnose, vi: Chẩn đoán}, {en: Action, vi: Hành động}]
     rows:
-      - - {en: Consumer lag grows, vi: Consumer lag tang}
-        - {en: "Compare production rate, fetch rate, poll duration and rebalance count by partition.", vi: "So sanh toc do san xuat, fetch, thoi gian poll va so rebalance theo partition."}
-        - {en: "Scale consumers only up to partition count; fix slow handlers and commit behavior.", vi: "Chi scale consumer toi so partition; sua handler cham va cach commit."}
-      - - {en: Frequent rebalances, vi: Rebalance thuong xuyen}
-        - {en: "Check max.poll.interval.ms, session timeout and consumer membership churn.", vi: "Kiem tra max.poll.interval.ms, session timeout va viec consumer ra vao."}
-        - {en: "Bound processing batches, use cooperative assignment and roll clients deliberately.", vi: "Gioi han batch xu ly, dung cooperative assignment va rollout co chu dich."}
-      - - {en: Disk pressure, vi: Ap luc dia}
-        - {en: "Inspect segment age, retention bytes, replica placement and offline partitions.", vi: "Kiem tra tuoi segment, retention bytes, vi tri replica va partition offline."}
-        - {en: "Enforce retention as a capacity policy; never delete data to hide replication faults.", vi: "Xem retention la policy capacity; khong xoa du lieu de che loi replication."}
-    n: {en: "Page on sustained lag and under-replicated partitions; a single broker metric rarely explains a user-visible delay.", vi: "Alert khi lag keo dai va partition thieu replica; mot metric broker hiem khi giai thich duoc do tre nguoi dung thay."}
+      - - {en: Consumer lag grows, vi: Consumer lag tăng}
+        - {en: "Compare production rate, fetch rate, poll duration and rebalance count by partition.", vi: "So sánh tốc độ sản xuất, fetch, thời gian poll và số rebalance theo partition."}
+        - {en: "Scale consumers only up to partition count; fix slow handlers and commit behavior.", vi: "Chỉ scale consumer tới số partition; sửa handler chậm và cách commit."}
+      - - {en: Frequent rebalances, vi: Rebalance thường xuyên}
+        - {en: "Check max.poll.interval.ms, session timeout and consumer membership churn.", vi: "Kiểm tra max.poll.interval.ms, session timeout và việc consumer ra vào."}
+        - {en: "Bound processing batches, use cooperative assignment and roll clients deliberately.", vi: "Giới hạn batch xử lý, dùng cooperative assignment và rollout có chủ đích."}
+      - - {en: Disk pressure, vi: Áp lực đĩa}
+        - {en: "Inspect segment age, retention bytes, replica placement and offline partitions.", vi: "Kiểm tra tuổi segment, retention bytes, vị trí replica và partition offline."}
+        - {en: "Enforce retention as a capacity policy; never delete data to hide replication faults.", vi: "Xem retention là policy capacity; không xóa dữ liệu để che lỗi replication."}
+    n: {en: "Page on sustained lag and under-replicated partitions; a single broker metric rarely explains a user-visible delay.", vi: "Alert khi lag kéo dài và partition thiếu replica; một metric broker hiếm khi giải thích được độ trễ người dùng thấy."}

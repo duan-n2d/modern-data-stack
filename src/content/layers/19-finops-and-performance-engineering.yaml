@@ -66,7 +66,7 @@ slides:
       - en: What drives it
         vi: Điều gì quyết định
       - en: Levers
-        vi: Đãn bẩy
+        vi: Đòn bẩy
       - en: Warning sign
         vi: Dấu hiệu cảnh báo
     rows:
@@ -126,6 +126,8 @@ slides:
       - lang: sql
         title: snowflake_top_scans.sql
         code: |-
+          -- Finds scan-heavy queries. Bytes scanned are not billed; for credits per query on
+          -- standard warehouses use snowflake.account_usage.query_attribution_history.
           select
               query_id,
               user_name,
@@ -149,7 +151,8 @@ slides:
           from `region-us`.INFORMATION_SCHEMA.JOBS_BY_PROJECT
           where creation_time >= timestamp_sub(current_timestamp(), interval 7 day)
             and job_type = 'QUERY'
-          order by total_bytes_billed desc
+            and (statement_type is null or statement_type != 'SCRIPT')  -- parent rows repeat child totals
+          order by total_bytes_billed desc  -- on-demand; use total_slot_ms on capacity pricing
           limit 20;
     points:
       - h:
@@ -177,10 +180,14 @@ slides:
         tag: senior
         p:
           en: Verify the saving with the same query history, not with a guess.
-          vi: Xác minh khoản tiết kiệm bằng chính lịch sử query đã, không phải phỏng đoán.
+          vi: Xác minh khoản tiết kiệm bằng chính lịch sử query đó, không phải phỏng đoán.
     n:
       en: "View names and region qualifiers vary by account and platform. The pattern is the same everywhere: rank by bytes, time or slots, then drill into the plan."
       vi: "Tên view và vùng thay đổi theo tài khoản và nền tảng. Mô hình thì giống nhau: xếp hạng theo byte, thời gian hoặc slot, rồi đào vào plan."
+    refs:
+      - [BigQuery JOBS view, https://docs.cloud.google.com/bigquery/docs/information-schema-jobs]
+      - [Snowflake QUERY_ATTRIBUTION_HISTORY, https://docs.snowflake.com/en/sql-reference/account-usage/query_attribution_history]
+    checked: {on: "2026-12-25"}
   - id: spark-and-kafka-performance-symptoms-causes-fixes
     k: table
     t:
@@ -416,7 +423,7 @@ slides:
           vi: Tăng cỡ để che một query tồi.
         why:
           en: Cost doubles and the cause remains.
-          vi: Chi phí gấp ??i và nguyên nhân vẫn còn.
+          vi: Chi phí gấp đôi và nguyên nhân vẫn còn.
         fix:
           en: Read the plan and fix scans, joins and skew first.
           vi: Đọc plan và sửa quét, join và lệch trước.

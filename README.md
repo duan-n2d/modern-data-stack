@@ -2,58 +2,70 @@
 
 Live site: https://duan-n2d.github.io/modern-data-stack/
 
-This repository contains a browser-based presentation deck on modern data engineering, from fundamentals through senior-level architecture and platform design. The editable source lives in `src/`. The build writes a standalone presentation to `dist/index.html` and a copy at `dist/modern-data-stack-deck.html` so older links keep working. `dist/` is not committed; GitHub Actions builds and deploys it on every push to `main`.
+A free, bilingual (English and Vietnamese) learning deck on data engineering, from fundamentals to senior-level platform design. It has three parts that work together:
 
-## Overview
+- **The deck:** 23 learning layers, deep dives into 15 technologies, end-to-end scenarios, incidents and a knowledge graph.
+- **[Runnable labs](labs/README.md):** six labs that follow one pipeline from CDC to a revenue incident. They run on your computer with Python and check your answer. No Docker, no cloud account.
+- **Knowledge checks:** short situations with an explanation for every answer. Answers and progress stay in your browser.
 
-The deck is built as a static HTML/CSS/JavaScript project:
+New here? Open [Learning paths by level](https://duan-n2d.github.io/modern-data-stack/#/intro/levels) and start with the level that matches your work.
 
-- `src/index.html` is the source document
-- `src/styles/` contains the deck styling
-- `src/js/` contains the application logic and rendering code
-- `src/content/` contains the slide and knowledge graph data
-- `scripts/build.mjs` bundles the source into self-contained HTML files
+## Build and preview
 
-## Requirements
-
-- Node.js 20 or newer
-
-## Build
-
-From the repository root, run:
+You need Node.js 20 or newer.
 
 ```sh
-node scripts/build.mjs
+npm ci
+npm run build                                       # writes dist/index.html
+python -m http.server 8000 --directory dist         # then open http://localhost:8000/
 ```
 
-The build inlines the stylesheet and ordered JavaScript source files into the standalone HTML files. Edit files under `src/` and rebuild; do not edit the generated HTML. Open `dist/index.html` in a browser to preview.
+The build puts everything into one HTML file and a copy at `dist/modern-data-stack-deck.html`, so older links keep working. `dist/` is not committed. GitHub Actions tests every pull request, and builds and deploys every push to `main`.
 
-## Development workflow
+## Where things are
 
-- Edit content under `src/`
-- Validate a single content file with `npm run validate -- src/content/tech/006-kafka-continued.yaml`. This checks the selected file, not full-deck graph references or required technology module coverage.
-- Run `npm test` for validator regression tests and `npm run validate` for the complete deck before rebuilding.
-- Rebuild after changes with `node scripts/build.mjs`
-- Do not modify only the generated HTML files as the source of truth
+| Path | What it holds |
+|---|---|
+| `src/content/` | All slides, the curriculum, the learning paths and the knowledge graph, as YAML |
+| `src/diagrams/` | Diagram functions that slides refer to by name |
+| `src/engine/` | `core.js` renders slides, `intro.js` builds the opening slides, `app.js` handles navigation, search, progress and answers |
+| `src/styles/`, `src/index.html` | Styling and the page shell |
+| `scripts/` | Build, validation, link check and their tests |
+| `labs/` | The hands-on labs |
 
-To preview the deck locally, serve the generated output:
+Edit files under `src/` and rebuild. Never edit the generated HTML.
+
+## Check your changes
 
 ```sh
-python -m http.server 8000 --directory dist
+npm run validate          # structure, both languages, links between slides, knowledge graph
+npm test                  # validator, link checker and browser tests (needs Google Chrome)
+npm run check-links       # external links
+python labs/lab.py test   # needs: python -m pip install -r labs/requirements.txt
 ```
 
-Then open `http://localhost:8000/`.
+`npm run validate -- src/content/tech/006-kafka-continued.yaml` checks one file. It skips the checks that need the whole deck.
 
-## Interactive knowledge graph
+The link check fails for pages that are gone. A site that does not answer is only reported, because that says nothing about the link.
 
-The graph data is in `src/content/graph.yaml`, separate from the renderer. Add a node with a stable `id`, a zero-based `sec` matching its destination layer (`0` is layer 1), and bilingual `label` and `description` values. Add a relationship with `from`, `to`, and a bilingual `relation`. Both endpoints must match existing node IDs. The graph validates against the 23 learning layers at build/test time; no external RAG service is required.
+## Writing content
 
-Slides use stable hashes such as `#/l03/storage-formats` rather than numeric slide URLs. Content is loaded from YAML and rendered only when a slide is first opened; search and the built-in translation audit may intentionally render all slides when invoked.
+- Every text is a pair: `{en: ..., vi: ...}`. Terms that are the same in both languages can be a plain string.
+- A slide's `id` is part of its address, for example `#/l03/comparison-matrix-choosing-a-platform`. Links, bookmarks and progress depend on it, so do not change or remove one. `scripts/fixtures/published-keys.txt` lists the published slides and a test protects them.
+- When you verify a slide against the documentation, add the pages and the date. Readers see both.
 
-## Project purpose
+  ```yaml
+  refs:
+    - [Airflow backfill, https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/backfill.html]
+  checked: {on: "2026-12-25", applies: "Airflow 3.4"}
+  ```
 
-The deck is designed as a practical learning resource for data engineers and platform builders, covering topics such as data architecture, warehousing, pipelines, orchestration, governance, reliability, and senior-level engineering practices.
+- A knowledge check is a slide with `k: quiz`. Each question has an `id`, `q`, `options`, `answer` (1 is the first option), `why`, and `slide`, the slide to review. Answers are saved by question `id`.
+- Learning paths by level are under `tracks` in `src/content/curriculum.yaml`. Each step has a `slide` key and a `why` in both languages.
+- The knowledge graph is in `src/content/graph.yaml`. A concept points at a slide and lists what it requires.
 
-## Related
+## Related projects
 
-- [AI-Augmented Data Engineering Roadmap](https://github.com/duan-n2d/learning-data-platform) — a companion project-led, 24-week curriculum with hands-on project briefs.
+- [AI-Augmented Data Engineering Roadmap](https://github.com/duan-n2d/learning-data-platform): a 24-week, project-led plan. Use it when you want a schedule and longer project briefs.
+- [learning-os](https://github.com/duan-n2d/learning-os): a personal study desk with spaced repetition and mock exams. Use it to remember what you learn here.
+- [OpenLake Commerce Platform](https://github.com/duan-n2d/openlake-commerce-platform): a full streaming lakehouse in Docker. Use it after the labs, when you want to run the real systems.

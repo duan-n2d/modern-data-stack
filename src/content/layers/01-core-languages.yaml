@@ -646,7 +646,7 @@ slides:
       vi: Lỗi về tính đúng (nở dòng, NULL, múi giờ) nguy hiểm hơn query chậm vì chúng trông có vẻ ổn.
     n:
       en: Teach the habit of reconciling counts after every join. It catches fan-out before anyone sees a wrong dashboard.
-      vi: Dạy thói quen đối soát số dòng sau mỗi join. Nó bắt lỗi nở dòng trước khi ai đã nhìn thấy dashboard sai.
+      vi: Dạy thói quen đối soát số dòng sau mỗi join. Nó bắt lỗi nở dòng trước khi ai đó nhìn thấy dashboard sai.
   - id: sql-lab-make-a-5-minute-query-run-in-seconds
     k: lab
     t:
@@ -752,7 +752,7 @@ slides:
           vi: Dataframe có thể cần gấp vài lần kích thước file. Hãy stream, chia chunk hoặc dùng engine cột cho dữ liệu lớn.
       - h:
           en: Packaging
-          vi: Đúng gói
+          vi: Đóng gói
         tag: senior
         p:
           en: Pin dependencies in a lock file, use virtual environments or containers, and keep one environment per project.
@@ -828,7 +828,7 @@ slides:
       vi: Đo bằng profiler và công cụ theo dõi bộ nhớ trước khi đổi code.
     n:
       en: Most data engineering Python problems are memory, packaging or timezone problems rather than algorithm problems.
-      vi: Phần lớn vấn đề Python trong data engineering là bộ nhớ, đúng gói hoặc múi giờ, không phải vấn đề thuật toán.
+      vi: Phần lớn vấn đề Python trong data engineering là bộ nhớ, đóng gói hoặc múi giờ, không phải vấn đề thuật toán.
   - id: python-lab-a-reliable-bounded-ingestion-script
     k: lab
     t:
