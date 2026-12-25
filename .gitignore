@@ -1,2 +1,5 @@
 dist/
 node_modules/
+labs/work/
+__pycache__/
+.venv/
