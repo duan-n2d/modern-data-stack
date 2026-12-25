@@ -297,9 +297,25 @@ slides:
           en: A stale report that says it is stale is safer than a wrong one that looks fine. A person with authority may still decide to publish.
           vi: Một báo cáo cũ và nói rõ là cũ an toàn hơn báo cáo sai mà trông có vẻ ổn. Người có thẩm quyền vẫn có thể quyết định publish.
         slide: practice/labs/lab-3-publish-a-day-safely
+      - id: contract-or-test
+        q:
+          en: A dbt model feeds the finance dashboard. A colleague renames one of its columns by mistake. What stops the build before the table that Finance reads is replaced?
+          vi: Một model dbt cấp dữ liệu cho dashboard tài chính. Một đồng nghiệp lỡ đổi tên một cột. Điều gì chặn được build trước khi bảng mà bộ phận tài chính đang đọc bị thay thế?
+        options:
+          - en: A `not_null` test on that column
+            vi: Test `not_null` trên cột đó
+          - en: A run with `--full-refresh`
+            vi: Một lần chạy với `--full-refresh`
+          - en: An enforced contract on the model
+            vi: Contract được ép buộc trên model
+        answer: 3
+        why:
+          en: dbt compares a contract with the query before it builds the table. Data tests read the finished table, so the dashboard is already broken when they fail.
+          vi: dbt so contract với câu truy vấn trước khi dựng bảng. Data test đọc bảng đã dựng xong, nên khi test fail thì dashboard đã hỏng rồi.
+        slide: practice/labs/lab-7-green-tests-wrong-revenue
     n:
-      en: Three of the four failures here are silent. Ask which alert would have made each of them loud.
-      vi: Ba trong bốn lỗi ở đây xảy ra âm thầm. Hãy hỏi cảnh báo nào lẽ ra đã làm chúng lộ ra.
+      en: Three of the failures here are silent. Ask which alert would have made each of them loud.
+      vi: Ba lỗi ở đây xảy ra âm thầm. Hãy hỏi cảnh báo nào lẽ ra đã làm chúng lộ ra.
   - id: check-reliability-and-incidents
     k: quiz
     t:
@@ -395,6 +411,22 @@ slides:
           en: A masked view protects only the path through the view. Remove access to the base table, attach the policy to the column or its tag, and use lineage to find copies.
           vi: View đã che chỉ bảo vệ đường đi qua view. Hãy gỡ quyền trên bảng gốc, gắn policy vào cột hoặc tag của cột, và dùng lineage để tìm các bản sao.
         slide: l09/deep-dive-contracts-rbac-masking-and-row-level-security
+      - id: hashed-emails
+        q:
+          en: In the export for the analysts, every email address is replaced by its SHA-256 hash. What is true?
+          vi: Trong bản xuất cho analyst, mỗi địa chỉ email được thay bằng giá trị băm SHA-256 của nó. Điều nào đúng?
+        options:
+          - en: Anyone with a list of email addresses can find the people again
+            vi: Bất kỳ ai có một danh sách địa chỉ email đều tìm lại được từng người
+          - en: The export is anonymous, because a hash cannot be reversed
+            vi: Bản xuất đã ẩn danh, vì không thể đảo ngược giá trị băm
+          - en: It becomes anonymous with a longer hash, such as SHA-512
+            vi: Bản xuất sẽ ẩn danh nếu dùng hàm băm dài hơn, như SHA-512
+        answer: 1
+        why:
+          en: A plain hash needs no secret, so anyone can hash known addresses and compare. Use a keyed hash (HMAC) and keep the key away from the readers. Even then, treat the result as personal data.
+          vi: Hàm băm thông thường không cần bí mật nào, nên ai cũng có thể băm các địa chỉ đã biết rồi so sánh. Hãy dùng hàm băm có khóa (HMAC) và giữ khóa tách khỏi người đọc. Kể cả vậy, vẫn phải coi kết quả là dữ liệu cá nhân.
+        slide: practice/labs/lab-8-share-the-data-not-the-people
       - id: breaking-rename
         q:
           en: A producer team wants to rename `amount` to `gross_amount` in a table that nine teams read. What should the data contract require?
@@ -444,5 +476,5 @@ slides:
           vi: Thường chỉ vài câu lệnh giải thích phần lớn mức tăng. Warehouse nhỏ hơn thậm chí có thể tốn hơn nếu query chạy lâu hơn hoặc tràn ra đĩa.
         slide: l19/find-the-expensive-queries-first
     n:
-      en: Questions one and two are about people as much as technology. Ask who approves and who finds out.
-      vi: Câu một và câu hai liên quan đến con người không kém công nghệ. Hãy hỏi ai phê duyệt và ai được thông báo.
+      en: Questions one and three are about people as much as technology. Ask who approves and who finds out.
+      vi: Câu một và câu ba liên quan đến con người không kém công nghệ. Hãy hỏi ai phê duyệt và ai được thông báo.

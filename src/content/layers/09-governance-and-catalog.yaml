@@ -499,6 +499,9 @@ slides:
     design:
       en: Design how classification tags propagate through lineage and drive policies automatically.
       vi: Thiết kế cách tag phân loại lan truyền qua lineage và tự động điều khiển policy.
+    after:
+      - links:
+          - [{en: "No warehouse at hand? Lab 8 runs on your computer and checks your answer", vi: "Chưa có warehouse? Lab 8 chạy trên máy của bạn và tự chấm bài"}, "#/practice/labs/lab-8-share-the-data-not-the-people"]
     n:
       en: Test with denied attempts as well as allowed ones.
       vi: Test cả các lần bị từ chối chứ không chỉ các lần được phép.

@@ -245,6 +245,14 @@ curriculum:
           why:
             en: Publish only complete and correct days.
             vi: Chỉ publish những ngày đầy đủ và đúng.
+        - slide: l04/deep-dive-incremental-models-snapshots-and-contracts
+          why:
+            en: Load only what changed, and fix the columns that others read.
+            vi: Chỉ nạp phần thay đổi, và cố định các cột mà người khác đang đọc.
+        - slide: practice/labs/lab-7-green-tests-wrong-revenue
+          why:
+            en: Make a green dbt build mean something.
+            vi: Để một lần build dbt xanh thật sự có ý nghĩa.
         - slide: practice/checks/check-ingestion-and-cdc
           why:
             en: Test yourself on loading.
@@ -331,6 +339,10 @@ curriculum:
           why:
             en: Agreements and access rules as code.
             vi: Thỏa thuận và quy tắc truy cập dưới dạng code.
+        - slide: practice/labs/lab-8-share-the-data-not-the-people
+          why:
+            en: Find the leaks that masking one column misses.
+            vi: Tìm những chỗ rò rỉ mà việc che một cột bỏ sót.
         - slide: l17/threat-modeling-a-pipeline-with-stride
           why:
             en: Find the weak points of a pipeline.

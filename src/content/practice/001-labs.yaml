@@ -8,8 +8,8 @@ slides:
   - id: one-pipeline-six-labs
     k: stack
     t:
-      en: "Runnable labs: one pipeline, six ways it goes wrong"
-      vi: "Lab chạy được: một pipeline, sáu kiểu hỏng"
+      en: "Runnable labs: one pipeline, eight ways it goes wrong"
+      vi: "Lab chạy được: một pipeline, tám kiểu hỏng"
     lead:
       en: Follow one online shop from its database to its revenue report. Every lab starts with code that looks right and is wrong. Automatic checks tell you when your fix holds.
       vi: Đi theo một cửa hàng online từ database đến báo cáo doanh thu. Mỗi lab bắt đầu bằng đoạn code trông có vẻ đúng nhưng sai. Bộ kiểm tra tự động cho biết khi nào cách sửa của bạn đứng vững.
@@ -323,3 +323,108 @@ slides:
     n:
       en: The starter passes the check that compares totals. That is the lesson. A number that matches is not a pipeline that works.
       vi: Bản khởi đầu vẫn qua được kiểm tra so tổng. Bài học nằm ở đó. Một con số khớp chưa phải là một pipeline chạy đúng.
+  - id: lab-7-green-tests-wrong-revenue
+    k: lab
+    t:
+      en: "Lab 7: every dbt test is green and the revenue is wrong"
+      vi: "Lab 7: mọi test dbt đều xanh mà doanh thu vẫn sai"
+    lead:
+      en: Foundation, about 60 minutes. Incremental models, joins, contracts, tests that can fail.
+      vi: Mức Nền tảng, khoảng 60 phút. Model incremental, phép join, contract, test có khả năng fail.
+    scenario:
+      en: The nightly `dbt build` has been green for weeks. Finance says that the revenue is too high, and support finds orders that never reached the warehouse.
+      vi: "`dbt build` hằng đêm đã xanh suốt nhiều tuần. Bộ phận tài chính nói doanh thu cao hơn thực tế, còn bộ phận hỗ trợ thấy có những đơn hàng chưa bao giờ vào warehouse."
+    input:
+      en: "A dbt project with four models on DuckDB, and four nights of raw data. An order can be paid in several parts, and a change can arrive up to three days late."
+      vi: "Một dự án dbt có bốn model trên DuckDB và dữ liệu thô của bốn đêm. Một đơn có thể được thanh toán làm nhiều lần, và một thay đổi có thể đến trễ tối đa ba ngày."
+    tasks:
+      - en: Load the nights one by one and find the orders that the incremental filter skips.
+        vi: Nạp từng đêm một và tìm những đơn hàng bị bộ lọc incremental bỏ qua.
+      - en: Find the join that counts one order several times.
+        vi: Tìm phép join làm một đơn hàng bị tính nhiều lần.
+      - en: Make dbt refuse a renamed column before it replaces the table that Finance reads.
+        vi: Khiến dbt từ chối cột bị đổi tên trước khi nó thay thế bảng mà bộ phận tài chính đang đọc.
+      - en: Write tests that would have caught both bugs.
+        vi: Viết các test lẽ ra đã bắt được cả hai lỗi.
+    expected:
+      en: After every night the tables equal the source. When the checks put an old bug back, one of your own tests fails.
+      vi: Sau mỗi đêm, các bảng khớp với nguồn. Khi bộ kiểm tra đưa một lỗi cũ trở lại, chính test của bạn phải fail.
+    rubric:
+      - en: All ten checks pass
+        vi: Cả mười kiểm tra đều đạt
+      - en: The model is still incremental and leaves old orders alone
+        vi: Model vẫn là incremental và không đụng đến các đơn hàng cũ
+    design:
+      en: Some rows will arrive after four days. How do you notice them, and who decides whether to load them?
+      vi: Sẽ có dòng đến sau bốn ngày. Bạn phát hiện chúng bằng cách nào, và ai quyết định có nạp hay không?
+    after:
+      - code:
+          lang: bash
+          title: Terminal
+          code: |-
+            python labs/lab.py start 7-dbt-project  # then edit the models and add tests
+            python labs/lab.py check 7-dbt-project
+      - links:
+          - [{en: Instructions and hints, vi: Hướng dẫn và gợi ý}, "https://github.com/duan-n2d/modern-data-stack/blob/main/labs/7-dbt-project/README.md"]
+          - "#/l04/deep-dive-incremental-models-snapshots-and-contracts"
+    n:
+      en: Ask the group which of their own dbt tests has ever failed for a good reason. A test that cannot fail only makes the build slower.
+      vi: Hãy hỏi cả nhóm xem test dbt nào của họ đã từng fail vì một lý do chính đáng. Một test không thể fail chỉ làm build chậm hơn.
+    refs:
+      - [dbt incremental models, https://docs.getdbt.com/docs/build/incremental-models]
+      - [dbt model contracts, https://docs.getdbt.com/docs/mesh/govern/model-contracts]
+      - [dbt data tests, https://docs.getdbt.com/docs/build/data-tests]
+    checked: {on: "2026-12-25", applies: "dbt 1.12, dbt-duckdb 1.12"}
+  - id: lab-8-share-the-data-not-the-people
+    k: lab
+    t:
+      en: "Lab 8: share the data, not the people"
+      vi: "Lab 8: chia sẻ dữ liệu, không chia sẻ con người"
+    lead:
+      en: Senior, about 75 minutes. Pseudonyms, row filters, small groups, erasure.
+      vi: Mức Senior, khoảng 75 phút. Bí danh, lọc theo dòng, nhóm nhỏ, xóa dữ liệu cá nhân.
+    scenario:
+      en: Analysts, support teams and an advertising partner each get a file from the warehouse every night. The email column is masked, yet people can still be found. Today a customer asks you to delete their data.
+      vi: Mỗi đêm, analyst, các đội hỗ trợ và một đối tác quảng cáo đều nhận một file từ warehouse. Cột email đã được che, vậy mà vẫn tìm ra được từng người. Hôm nay có một khách hàng yêu cầu xóa dữ liệu của họ.
+    input:
+      en: "`share.py`, which writes the files, and a DuckDB warehouse with invented customers, orders, support tickets and web events."
+      vi: "`share.py`, file ghi dữ liệu cho từng nhóm, và một warehouse DuckDB có khách hàng, đơn hàng, ticket hỗ trợ và sự kiện web, tất cả đều là dữ liệu giả lập."
+    tasks:
+      - en: Find every place where the analysts' file still names a person.
+        vi: Tìm mọi chỗ mà file của analyst vẫn để lộ danh tính một người.
+      - en: Replace the plain hash with a pseudonym that nobody can calculate without the key.
+        vi: Thay giá trị băm thường bằng một bí danh mà không ai tính ra được nếu không có khóa.
+      - en: Filter by region in every table, and hide groups of fewer than ten customers.
+        vi: Lọc theo vùng ở mọi bảng, và ẩn các nhóm có ít hơn mười khách hàng.
+      - en: Erase one customer everywhere, keep the revenue, and make sure that a restored backup does not bring them back.
+        vi: Xóa một khách hàng ở mọi nơi, giữ nguyên doanh thu, và bảo đảm bản backup được khôi phục không đưa họ trở lại.
+    expected:
+      en: Each file holds what its readers need and nothing else. A new column stays inside until someone decides who may see it.
+      vi: Mỗi file chỉ chứa đúng thứ người đọc cần, không hơn. Cột mới nằm lại bên trong cho đến khi có người quyết định ai được xem.
+    rubric:
+      - en: All twelve checks pass
+        vi: Cả mười hai kiểm tra đều đạt
+      - en: A list of the places in your own platform that store an email address
+        vi: Danh sách những nơi trong nền tảng của chính bạn đang lưu địa chỉ email
+    design:
+      en: The files of the last thirty nights are already with the partner and the analysts. What must happen to them after an erasure?
+      vi: File của ba mươi đêm gần nhất đã nằm ở chỗ đối tác và analyst. Phải làm gì với chúng sau khi xóa một khách hàng?
+    after:
+      - code:
+          lang: bash
+          title: Terminal
+          code: |-
+            python labs/lab.py start 8-private-data  # then edit share.py
+            python labs/lab.py check 8-private-data
+      - links:
+          - [{en: Instructions and hints, vi: Hướng dẫn và gợi ý}, "https://github.com/duan-n2d/modern-data-stack/blob/main/labs/8-private-data/README.md"]
+          - "#/l09/deep-dive-contracts-rbac-masking-and-row-level-security"
+    n:
+      en: For a company that holds the key, a pseudonym is still personal data, because the key leads back to the person. The lab teaches the engineering. Which data must stay, and for how long, is a question for your lawyers.
+      vi: Với công ty đang giữ khóa, bí danh vẫn là dữ liệu cá nhân, vì khóa dẫn ngược về con người. Lab này dạy phần kỹ thuật. Dữ liệu nào phải giữ lại và giữ bao lâu là câu hỏi dành cho bộ phận pháp lý.
+    refs:
+      - [GDPR Article 17, https://gdpr-info.eu/art-17-gdpr/]
+      - [GDPR Recital 26, https://gdpr-info.eu/recitals/no-26/]
+      - [EDPB Guidelines 01/2025, https://www.edpb.europa.eu/documents/guidelines/guidelines-012025-on-pseudonymisation_en]
+      - [Law 91/2025/QH15, https://phapluat.gov.vn/legal-documents/179252]
+    checked: {on: "2026-12-25"}

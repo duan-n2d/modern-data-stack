@@ -9,6 +9,11 @@ import { loadSources } from './lib.mjs';
 
 /* Every slide that was online before 2026-12-25, in order. Links, bookmarks and progress use these keys. */
 const published = (await readFile(new URL('./fixtures/published-keys.txt', import.meta.url), 'utf8')).trim().split(/\r?\n/);
+/* Slides that went online on 2026-12-25. They have no #sN link. */
+const newer = ['intro/levels', ...['one-pipeline-six-labs', 'lab-1-apply-a-change-log', 'lab-2-late-and-idle-streams', 'lab-3-publish-a-day-safely',
+  'lab-4-recover-an-iceberg-table', 'lab-5-read-a-tenth-of-the-bytes', 'lab-6-the-revenue-report-is-too-high'].map((id) => 'practice/labs/' + id),
+...['ingestion-and-cdc', 'stream-processing', 'lakehouse', 'orchestration-dbt-and-quality', 'reliability-and-incidents',
+  'governance-performance-and-cost'].map((id) => 'practice/checks/check-' + id)];
 const CDC = '#/practice/checks/check-ingestion-and-cdc';
 let browser, server, url;
 
@@ -43,6 +48,7 @@ test('every published link still opens the same slide', async (t) => {
   const page = await open(t);
   const wrong = await page.evaluate((keys) => keys.filter((key, i) => __DECK.find('#/' + key) !== key || __DECK.find('#s' + (i + 1)) !== key), published);
   assert.deepEqual(wrong, []);
+  assert.deepEqual(await page.evaluate((keys) => keys.filter((key) => __DECK.find('#/' + key) !== key), newer), []);
   for (const hash of ['#/' + published[250], '#s251']) {
     await page.goto('about:blank');
     await page.goto(url + hash);

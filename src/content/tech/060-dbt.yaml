@@ -267,6 +267,9 @@ slides:
     design:
       en: Design the project structure, ownership and contract policy for ten teams contributing to one dbt project.
       vi: Thiết kế cấu trúc dự án, quyền sở hữu và chính sách contract cho mười đội cùng đóng góp vào một dự án dbt.
+    after:
+      - links:
+          - [{en: "Want a smaller start? Lab 7 gives you a dbt project and checks your answer", vi: "Muốn bắt đầu với bài nhỏ hơn? Lab 7 có sẵn dự án dbt và tự chấm bài"}, "#/practice/labs/lab-7-green-tests-wrong-revenue"]
     n:
       en: "Assess the reconciliation between incremental and full-refresh results: it reveals whether the logic is safe."
       vi: "Đánh giá việc đối soát giữa kết quả incremental và full-refresh: nó cho thấy logic có an toàn hay không."
