@@ -40,10 +40,7 @@ class Report:
 
 def prepare(name, work, source):
     module = load(LABS / name / "check.py")  # first: without the packages this fails and must leave no folder behind
-    work.mkdir(parents=True, exist_ok=True)
-    for f in (LABS / name / source).iterdir():
-        if f.is_file():
-            shutil.copy(f, work / f.name)
+    shutil.copytree(LABS / name / source, work, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
     if source == "starter" and hasattr(module, "setup"):  # data for the learner to explore; checks build their own
         module.setup(work)
     return module

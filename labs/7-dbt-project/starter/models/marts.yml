@@ -1,0 +1,11 @@
+models:
+  - name: fct_orders
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+  - name: daily_revenue
+    columns:
+      - name: order_date
+        data_tests: [unique, not_null]
+      - name: revenue_cents
+        data_tests: [not_null]

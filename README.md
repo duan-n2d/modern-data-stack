@@ -5,7 +5,7 @@ Live site: https://duan-n2d.github.io/modern-data-stack/
 A free, bilingual (English and Vietnamese) learning deck on data engineering, from fundamentals to senior-level platform design. It has three parts that work together:
 
 - **The deck:** 23 learning layers, deep dives into 15 technologies, end-to-end scenarios, incidents and a knowledge graph.
-- **[Runnable labs](labs/README.md):** six labs that follow one pipeline from CDC to a revenue incident. They run on your computer with Python and check your answer. No Docker, no cloud account.
+- **[Runnable labs](labs/README.md):** eight labs that follow one pipeline from CDC through dbt to a revenue incident and private data. They run on your computer with Python and check your answer. No Docker, no cloud account.
 - **Knowledge checks:** short situations with an explanation for every answer. Answers and progress stay in your browser.
 
 New here? Open [Learning paths by level](https://duan-n2d.github.io/modern-data-stack/#/intro/levels) and start with the level that matches your work.
