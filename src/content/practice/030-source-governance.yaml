@@ -159,8 +159,8 @@ slides:
               en: Lab-verified
               vi: Đã kiểm chứng bằng lab
             p:
-              en: Reproduced by a lab you can run. The six labs in `labs/` carry this level.
-              vi: Đã tái hiện bằng một lab chạy được. Sáu lab trong `labs/` đạt mức này.
+              en: Reproduced by a lab you can run. The labs in `labs/` carry this level.
+              vi: Đã tái hiện bằng một lab chạy được. Các lab trong `labs/` đạt mức này.
           - h:
               en: Conceptual
               vi: Khái niệm

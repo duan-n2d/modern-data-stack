@@ -1,0 +1,20 @@
+models:
+  - name: fct_orders
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+  - name: daily_revenue
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: order_date
+        data_type: date
+        data_tests: [unique, not_null]
+      - name: orders
+        data_type: bigint
+      - name: revenue_cents
+        data_type: bigint
+        data_tests: [not_null]
+      - name: paid_cents
+        data_type: bigint
