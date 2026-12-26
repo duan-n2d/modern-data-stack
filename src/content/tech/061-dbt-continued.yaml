@@ -44,7 +44,7 @@ slides:
     k: code
     mod: [implementation]
     t: {en: "dbt implementation: incremental model and tests", vi: "Triển khai dbt: model incremental và test"}
-    lead: {en: "An incremental model needs a stable key, a bounded source predicate and tests that catch missed updates.", vi: "Model incremental cần stable key, predicate source có giới hạn và test bắt được update bị bỏ sót."}
+    lead: {en: "This example assumes one current row per order in staging. For versioned feeds, select the latest version per order as in Lab 7 before upserting; unique_key alone does not deduplicate.", vi: "Ví dụ này giả định staging có một dòng hiện tại cho mỗi đơn hàng. Nếu nguồn có nhiều phiên bản, chọn bản mới nhất như Lab 7 trước khi upsert; unique_key không tự khử trùng."}
     blocks:
       - lang: sql
         title: orders.sql
